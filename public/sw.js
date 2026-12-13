@@ -3,7 +3,7 @@
  * - Caché de recursos estáticos (nunca de datos personales ni de /api o funciones del servidor).
  * - Recepción de Web Push y acciones de las notificaciones (posponer / atendido).
  */
-const VERSION = "lifesync-v1";
+const VERSION = "lifesync-v3";
 const STATIC_CACHE = `${VERSION}-static`;
 const PRECACHE = [
   "/offline.html",
@@ -65,17 +65,18 @@ self.addEventListener("push", (event) => {
   try {
     data = event.data ? event.data.json() : {};
   } catch {
-    data = { title: "LifeSync", body: event.data ? event.data.text() : "" };
+    data = { title: "Mi Agenda", body: event.data ? event.data.text() : "" };
   }
-  const title = data.title || "LifeSync";
+  const title = data.title || "Mi Agenda";
   const options = {
     body: data.body || "",
     icon: "/icons/icon-192.png",
     badge: "/icons/badge-72.png",
     tag: data.tag || undefined,
     renotify: Boolean(data.tag),
+    silent: false, // siempre con el sonido de notificación del sistema
     requireInteraction: Boolean(data.requireInteraction),
-    vibrate: data.vibrate === false ? undefined : [300, 150, 300, 150, 300],
+    vibrate: data.vibrate === false ? undefined : [500, 200, 500, 200, 500, 200, 500],
     data: { url: data.url || "/dashboard", reminderId: data.reminderId || null },
     actions: data.reminderId
       ? [
@@ -84,7 +85,19 @@ self.addEventListener("push", (event) => {
         ]
       : [],
   };
-  event.waitUntil(self.registration.showNotification(title, options));
+  event.waitUntil(
+    Promise.all([
+      self.registration.showNotification(title, options),
+      // Si la app está abierta, que suene y vibre también desde la página
+      self.clients
+        .matchAll({ type: "window", includeUncontrolled: true })
+        .then((clients) =>
+          clients.forEach((c) =>
+            c.postMessage({ type: "push", title, reminderId: data.reminderId || null }),
+          ),
+        ),
+    ]),
+  );
 });
 
 self.addEventListener("notificationclick", (event) => {

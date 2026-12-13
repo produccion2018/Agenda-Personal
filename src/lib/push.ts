@@ -89,3 +89,16 @@ export function isIOS() {
     (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
   );
 }
+
+/** Pide permiso, suscribe el dispositivo y devuelve los datos para guardar en el servidor. */
+export async function enablePushNotifications(publicKey: string) {
+  const sub = await subscribeToPush(publicKey);
+  if (!sub.endpoint || !sub.keys?.["p256dh"] || !sub.keys?.["auth"]) {
+    throw new Error("El navegador no devolvió una suscripción válida.");
+  }
+  return {
+    endpoint: sub.endpoint,
+    keys: { p256dh: sub.keys["p256dh"], auth: sub.keys["auth"] },
+    userAgent: navigator.userAgent.slice(0, 300),
+  };
+}

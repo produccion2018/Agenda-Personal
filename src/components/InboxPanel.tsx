@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, BellRing, CheckCheck, Share2, Sparkles, Trash2 } from "lucide-react";
+import { Bell, BellRing, CheckCheck, Megaphone, Share2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   clearNotifications,
@@ -12,13 +12,111 @@ import {
 import { qk, SYNC_MS, useAction, useMe } from "@/lib/api";
 import { formatInstant } from "@/lib/dates";
 import { cn } from "@/lib/utils";
+import { fileUrl } from "@/lib/files";
+import { playSound, unlockAudio, vibrate } from "@/lib/sounds";
+import { currentSubscription, enablePushNotifications, pushSupported } from "@/lib/push";
+import { getPushConfig, subscribePush } from "@/functions/settings";
+import type { Preferences } from "@/functions/auth";
+
+/** Sonido corto + vibración para cada aviso nuevo (siempre activos; se elige sonido y volumen). */
+export function notifyFeedback(prefs: Preferences | undefined) {
+  if (!prefs) return;
+  void playSound(prefs.reminder_sound, {
+    volume: Math.max(prefs.volume, 30),
+    repeat: 1,
+    customUrl: fileUrl(prefs.custom_sound_id),
+  });
+  vibrate([250, 120, 250]);
+}
+
+/**
+ * Aviso para activar sonido y notificaciones en este dispositivo.
+ * Un solo toque: habilita el audio, pide permiso y suscribe el dispositivo a Web Push.
+ */
+export function NotificationsPrompt() {
+  const { data: me } = useMe();
+  const qc = useQueryClient();
+  const [state, setState] = useState<"checking" | "needed" | "ok">("checking");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!pushSupported()) {
+      setState("ok");
+      return;
+    }
+    try {
+      if (sessionStorage.getItem("ls_push_later") === "1") {
+        setState("ok");
+        return;
+      }
+    } catch {
+      /* sin almacenamiento de sesión */
+    }
+    void currentSubscription().then((sub) =>
+      setState(sub && Notification.permission === "granted" ? "ok" : "needed"),
+    );
+  }, []);
+
+  if (state !== "needed" || !me) return null;
+
+  const enable = async () => {
+    unlockAudio();
+    setBusy(true);
+    try {
+      const config = await getPushConfig();
+      if (!config.publicKey)
+        throw new Error("Las notificaciones push no están configuradas en el servidor.");
+      const sub = await enablePushNotifications(config.publicKey);
+      await subscribePush({ data: sub });
+      await qc.invalidateQueries({ queryKey: qk.push });
+      notifyFeedback(me.prefs);
+      toast.success("Listo: este dispositivo va a sonar y vibrar con tus avisos.");
+      setState("ok");
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "No se pudieron activar las notificaciones.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="animate-rise mb-4 flex flex-wrap items-center gap-2 rounded-2xl border border-accent/40 bg-accent/10 p-3 text-sm sm:gap-3">
+      <BellRing className="h-5 w-5 shrink-0 text-accent" />
+      <p className="min-w-0 flex-1">
+        Activá el sonido y las notificaciones en este dispositivo para no perderte ningún aviso.
+      </p>
+      <button
+        onClick={enable}
+        disabled={busy}
+        className="gradient-primary min-h-10 rounded-xl px-4 text-sm font-semibold text-primary-foreground disabled:opacity-60"
+      >
+        {busy ? "Activando…" : "Activar"}
+      </button>
+      <button
+        onClick={() => {
+          try {
+            sessionStorage.setItem("ls_push_later", "1");
+          } catch {
+            /* sin almacenamiento */
+          }
+          setState("ok");
+        }}
+        className="min-h-10 rounded-xl px-2 text-xs text-muted-foreground hover:text-foreground"
+      >
+        Más tarde
+      </button>
+    </div>
+  );
+}
 
 /**
  * Campanita de notificaciones: bandeja dentro de la app (recordatorios disparados,
  * elementos compartidos, avisos del sistema). Se sincroniza con el servidor.
  */
 
-const ICON = { reminder: BellRing, shared: Share2, system: Sparkles } as Record<
+const ICON = { reminder: BellRing, shared: Share2, system: Megaphone } as Record<
   string,
   typeof Bell
 >;
@@ -108,6 +206,7 @@ export function NotificationBell() {
     success: "Notificaciones leídas eliminadas",
   });
   const qc = useQueryClient();
+  const { data: me } = useMe();
 
   // Aviso emergente cuando llega algo nuevo mientras la app está abierta
   useEffect(() => {
@@ -116,15 +215,19 @@ export function NotificationBell() {
       seen.current = new Set(data.map((n) => n.id));
       return;
     }
+    let fresh = false;
     for (const n of data) {
       if (!seen.current.has(n.id) && !n.read_at && n.kind !== "reminder") {
         toast(n.title, { description: n.body ?? undefined, icon: <Bell className="h-4 w-4" /> });
+        fresh = true;
       }
       seen.current.add(n.id);
     }
+    // Toda notificación nueva suena y vibra (los recordatorios ya suenan con la alarma)
+    if (fresh) notifyFeedback(me?.prefs);
     if (data.some((n) => n.kind === "shared"))
       void qc.invalidateQueries({ queryKey: qk.dashboard });
-  }, [data, qc]);
+  }, [data, qc, me?.prefs]);
 
   useEffect(() => {
     if (!open) return;
@@ -158,7 +261,7 @@ export function NotificationBell() {
       {open && (
         <div
           className="glass-strong fixed inset-x-3 top-20 z-50 max-h-[75dvh] overflow-hidden rounded-3xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-14 sm:w-96"
-          style={{ background: "var(--color-popover)" }}
+          style={{ background: "var(--color-popover)", borderColor: "var(--color-border)" }}
         >
           <div className="flex items-center justify-between border-b border-border px-4 py-3">
             <p className="font-display font-semibold">Notificaciones</p>
@@ -189,7 +292,7 @@ export function NotificationBell() {
             <Link
               to="/recordatorios"
               onClick={() => setOpen(false)}
-              className="text-xs font-medium text-accent hover:underline"
+              className="shrink-0 whitespace-nowrap text-xs font-medium text-accent hover:underline"
             >
               Ver recordatorios
             </Link>

@@ -15,7 +15,7 @@ export const Route = createFileRoute("/invitacion")({
     if (!deps.token || deps.token.length < 10) return { valid: false as const, token: "" };
     return { ...(await getInvitation({ data: { token: deps.token } })), token: deps.token };
   },
-  head: () => ({ meta: [{ title: "Invitación — LifeSync" }] }),
+  head: () => ({ meta: [{ title: "Invitación — Mi Agenda" }] }),
   component: InvitationPage,
 });
 
@@ -61,7 +61,8 @@ function InvitationPage() {
     setLoading(true);
     try {
       await acceptInvitation({ data: { token: inv.token, name: name.trim(), password } });
-      await qc.invalidateQueries({ queryKey: qk.me });
+      // Nueva sesión: descartar cualquier dato en caché de otra cuenta
+      qc.clear();
       await navigate({ to: "/dashboard" });
     } catch (err) {
       setError(errorMessage(err));
@@ -74,7 +75,7 @@ function InvitationPage() {
     <AuthShell>
       <p className="text-xs uppercase tracking-[0.3em] text-accent">Invitación</p>
       <h2 className="mt-2 font-display text-2xl font-semibold">
-        {inv.inviter} te invitó a LifeSync
+        {inv.inviter} te invitó a Mi Agenda
       </h2>
       <p className="mt-1 text-sm text-muted-foreground">
         Creá tu cuenta para <strong>{inv.email}</strong>. Tus datos son privados: solo se comparte

@@ -1,8 +1,20 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { Bell, CalendarDays, CheckCircle2, Loader2, Search, StickyNote, X } from "lucide-react";
-import { searchAll } from "@/functions/settings";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  Bell,
+  CalendarDays,
+  CheckCircle2,
+  Loader2,
+  Moon,
+  Search,
+  StickyNote,
+  Sun,
+  X,
+} from "lucide-react";
+import { searchAll, updatePreferences } from "@/functions/settings";
+import { qk, useMe } from "@/lib/api";
+import { applyTheme, resolveTheme } from "@/lib/theme";
 import { NotificationBell } from "@/components/InboxPanel";
 import { cn } from "@/lib/utils";
 
@@ -76,7 +88,7 @@ export function GlobalSearch({
       {open && debounced.length >= 2 && data && (
         <div
           className="glass-strong absolute left-0 right-0 top-12 z-50 max-h-[60dvh] overflow-y-auto rounded-2xl p-2"
-          style={{ background: "var(--color-popover)" }}
+          style={{ background: "var(--color-popover)", borderColor: "var(--color-border)" }}
         >
           {total === 0 && (
             <p className="px-3 py-4 text-sm text-muted-foreground">
@@ -116,14 +128,54 @@ export function GlobalSearch({
   );
 }
 
+/** Botón de modo oscuro / claro siempre visible. Guarda la elección en la cuenta. */
+export function ThemeToggle({ className }: { className?: string }) {
+  const { data: me } = useMe();
+  const qc = useQueryClient();
+  const [current, setCurrent] = useState<"dark" | "light">(() =>
+    resolveTheme(me?.prefs.theme ?? "system"),
+  );
+  useEffect(() => setCurrent(resolveTheme(me?.prefs.theme ?? "system")), [me?.prefs.theme]);
+  const toggle = async () => {
+    const next = current === "dark" ? "light" : "dark";
+    setCurrent(next);
+    applyTheme(next);
+    try {
+      await updatePreferences({ data: { theme: next } });
+      await qc.invalidateQueries({ queryKey: qk.me });
+    } catch {
+      /* la preferencia local ya se aplicó */
+    }
+  };
+  return (
+    <button
+      onClick={toggle}
+      className={cn(
+        "glass grid h-11 w-11 place-items-center rounded-2xl transition-transform hover:scale-105",
+        className,
+      )}
+      aria-label={current === "dark" ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
+      title={current === "dark" ? "Modo claro" : "Modo oscuro"}
+    >
+      {current === "dark" ? (
+        <Sun className="h-5 w-5 text-warning" />
+      ) : (
+        <Moon className="h-5 w-5 text-accent" />
+      )}
+    </button>
+  );
+}
+
 export function TopBar() {
   const [mobileSearch, setMobileSearch] = useState(false);
   return (
     <div className="mb-4 flex items-center gap-3">
       <div className="flex items-center gap-2 md:hidden">
-        <div className="gradient-primary grid h-10 w-10 place-items-center rounded-xl font-display text-lg font-bold text-primary-foreground">
-          L
-        </div>
+        <img
+          src="/logo-mark.png"
+          alt="Mi Agenda"
+          className="h-10 w-10 rounded-xl object-cover shadow-[0_8px_24px_-8px_var(--color-primary)] ring-1 ring-white/15"
+        />
       </div>
       {mobileSearch ? (
         <div className="flex flex-1 items-center gap-2 md:hidden">
@@ -150,6 +202,7 @@ export function TopBar() {
           <Search className="h-5 w-5" />
         </button>
       )}
+      {!mobileSearch && <ThemeToggle />}
       <NotificationBell />
     </div>
   );

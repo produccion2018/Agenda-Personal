@@ -202,13 +202,17 @@ export function Sidebar() {
     >
       <div>
         <Link to="/dashboard" className="mb-8 flex items-center gap-3">
-          <div className="gradient-primary grid h-10 w-10 shrink-0 place-items-center rounded-xl font-display text-lg font-bold text-primary-foreground">
-            L
-          </div>
+          <img
+            src="/logo-mark.png"
+            alt="Mi Agenda"
+            className="h-11 w-11 shrink-0 rounded-xl object-cover shadow-[0_8px_24px_-8px_var(--color-primary)] ring-1 ring-white/15"
+          />
           {open && (
             <div className="min-w-0">
-              <p className="truncate font-display text-sm font-semibold">LifeSync</p>
-              <p className="truncate text-xs text-muted-foreground">Agenda personal</p>
+              <p className="truncate font-display text-sm font-semibold">Mi Agenda</p>
+              <p className="truncate text-xs text-muted-foreground">
+                Organiza · Planifica · Cumple
+              </p>
             </div>
           )}
         </Link>
@@ -266,15 +270,17 @@ export function MobileNav() {
           />
           <div
             className="glass-strong safe-bottom absolute inset-y-0 left-0 flex w-[85%] max-w-xs flex-col justify-between overflow-y-auto rounded-r-3xl p-4"
-            style={{ background: "var(--color-popover)" }}
+            style={{ background: "var(--color-popover)", borderColor: "var(--color-border)" }}
           >
             <div>
               <div className="mb-6 flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="gradient-primary grid h-10 w-10 place-items-center rounded-xl font-display text-lg font-bold text-primary-foreground">
-                    L
-                  </div>
-                  <p className="font-display font-semibold">LifeSync</p>
+                  <img
+                    src="/logo-mark.png"
+                    alt="Mi Agenda"
+                    className="h-10 w-10 rounded-xl object-cover ring-1 ring-white/15"
+                  />
+                  <p className="font-display font-semibold">Mi Agenda</p>
                 </div>
                 <button
                   onClick={() => setDrawer(false)}

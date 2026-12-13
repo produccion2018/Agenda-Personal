@@ -20,7 +20,7 @@ export const Route = createFileRoute("/setup")({
     if (!status.needsSetup) throw redirect({ to: "/" });
     return status;
   },
-  head: () => ({ meta: [{ title: "Instalación — LifeSync" }] }),
+  head: () => ({ meta: [{ title: "Instalación — Mi Agenda" }] }),
   component: SetupPage,
 });
 
@@ -53,7 +53,8 @@ function SetupPage() {
       await setupAdmin({
         data: { secret: form.secret, name: form.name, email: form.email, password: form.password },
       });
-      await qc.invalidateQueries({ queryKey: qk.me });
+      // Nueva sesión: descartar cualquier dato en caché de otra cuenta
+      qc.clear();
       await navigate({ to: "/dashboard" });
     } catch (err) {
       setError(errorMessage(err));

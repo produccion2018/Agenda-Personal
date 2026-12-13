@@ -1,7 +1,19 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { applyTheme } from "@/lib/theme";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { Eye, EyeOff, Loader2, Lock, Mail, ShieldCheck, User, KeyRound } from "lucide-react";
+import {
+  Eye,
+  EyeOff,
+  Loader2,
+  Lock,
+  Mail,
+  Moon,
+  ShieldCheck,
+  Sun,
+  User,
+  KeyRound,
+} from "lucide-react";
 import { login } from "@/functions/auth";
 import { errorMessage, qk } from "@/lib/api";
 
@@ -14,6 +26,7 @@ import { errorMessage, qk } from "@/lib/api";
 export function AuthShell({ children, aside = true }: { children: ReactNode; aside?: boolean }) {
   return (
     <main className="relative grid min-h-dvh place-items-center overflow-hidden px-4 py-12">
+      <AuthThemeToggle />
       <div className="animate-float pointer-events-none absolute -left-24 top-10 h-72 w-72 rounded-full bg-primary/25 blur-3xl" />
       <div className="animate-float pointer-events-none absolute -right-20 bottom-0 h-80 w-80 rounded-full bg-accent/20 blur-3xl" />
 
@@ -22,7 +35,11 @@ export function AuthShell({ children, aside = true }: { children: ReactNode; asi
       >
         {aside && (
           <div className="hidden lg:block">
-            <p className="text-xs uppercase tracking-[0.4em] text-accent">LifeSync</p>
+            <img
+              src="/logo.jpg"
+              alt="Mi Agenda — Organiza, planifica, cumple"
+              className="h-40 w-40 rounded-[2rem] object-cover shadow-[0_30px_80px_-25px_var(--color-primary)] ring-1 ring-white/15"
+            />
             <h1 className="mt-4 font-display text-5xl font-bold leading-tight">
               Tu vida entera, <span className="text-gradient">sincronizada</span>.
             </h1>
@@ -46,9 +63,38 @@ export function AuthShell({ children, aside = true }: { children: ReactNode; asi
             </ul>
           </div>
         )}
-        <div className="glass-strong rounded-3xl p-6 sm:p-8">{children}</div>
+        <div className="card-premium rounded-3xl p-6 sm:p-8">
+          <img
+            src="/logo.jpg"
+            alt="Mi Agenda"
+            className={`mx-auto mb-5 h-24 w-24 rounded-3xl object-cover shadow-[0_20px_50px_-20px_var(--color-primary)] ring-1 ring-white/15 ${aside ? "lg:hidden" : ""}`}
+          />
+          {children}
+        </div>
       </div>
     </main>
+  );
+}
+
+/** Selector de modo oscuro/claro en las pantallas de acceso (se guarda en este dispositivo). */
+function AuthThemeToggle() {
+  const [theme, setTheme] = useState<"dark" | "light" | null>(null);
+  useEffect(() => {
+    setTheme(document.documentElement.classList.contains("light") ? "light" : "dark");
+  }, []);
+  if (!theme) return null;
+  const next = theme === "dark" ? "light" : "dark";
+  return (
+    <button
+      onClick={() => {
+        applyTheme(next);
+        setTheme(next);
+      }}
+      className="glass absolute right-4 top-4 z-10 grid h-11 w-11 place-items-center rounded-2xl"
+      aria-label={theme === "dark" ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
+    >
+      {theme === "dark" ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+    </button>
   );
 }
 
@@ -180,7 +226,8 @@ export function AuthView({ needsSetup }: { needsSetup: boolean }) {
     setLoading(true);
     try {
       await login({ data: { email, password } });
-      await qc.invalidateQueries({ queryKey: qk.me });
+      // Nueva sesión: descartar cualquier dato en caché de otra cuenta
+      qc.clear();
       await navigate({ to: "/dashboard" });
     } catch (err) {
       setError(errorMessage(err));
@@ -223,7 +270,10 @@ export function AuthView({ needsSetup }: { needsSetup: boolean }) {
           error={touched && !passValid ? "Escribí tu contraseña." : null}
         />
         <div className="text-right">
-          <Link to="/recuperar" className="text-xs font-medium text-accent hover:underline">
+          <Link
+            to="/recuperar"
+            className="shrink-0 whitespace-nowrap text-xs font-medium text-accent hover:underline"
+          >
             ¿Olvidaste tu contraseña?
           </Link>
         </div>

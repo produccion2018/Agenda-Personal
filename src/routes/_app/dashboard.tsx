@@ -4,7 +4,7 @@ import { DashboardView } from "@/views/DashboardView";
 export const Route = createFileRoute("/_app/dashboard")({
   head: () => ({
     meta: [
-      { title: "Panel — LifeSync" },
+      { title: "Panel — Mi Agenda" },
       {
         name: "description",
         content: "Resumen del día: tareas, compromisos, hábitos y recordatorios.",

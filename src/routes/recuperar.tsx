@@ -6,7 +6,7 @@ import { AuthShell, FormError, SubmitButton, TextInput, emailRegex } from "@/vie
 import { errorMessage } from "@/lib/api";
 
 export const Route = createFileRoute("/recuperar")({
-  head: () => ({ meta: [{ title: "Recuperar contraseña — LifeSync" }] }),
+  head: () => ({ meta: [{ title: "Recuperar contraseña — Mi Agenda" }] }),
   component: ForgotPage,
 });
 

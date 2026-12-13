@@ -39,7 +39,7 @@ import {
 } from "@/components/app/kit";
 
 export const Route = createFileRoute("/_app/mi-dia")({
-  head: () => ({ meta: [{ title: "Mi día — LifeSync" }] }),
+  head: () => ({ meta: [{ title: "Mi día — Mi Agenda" }] }),
   component: MyDayPage,
 });
 
@@ -225,7 +225,7 @@ function RoutineCard({
                 />
                 <div
                   className="absolute right-0 top-10 z-20 w-40 rounded-2xl border border-border p-1.5 shadow-xl"
-                  style={{ background: "var(--color-popover)" }}
+                  style={{ background: "var(--color-popover)", borderColor: "var(--color-border)" }}
                 >
                   <button
                     onClick={() => (setMenu(false), onEdit())}

@@ -1,4 +1,4 @@
-import { Sparkles } from "lucide-react";
+import { Gauge } from "lucide-react";
 
 /** Anillo de progreso (progreso del día / semana), calculado con datos reales. */
 export function ProgressRing({ value, size = 128 }: { value: number; size?: number }) {
@@ -50,7 +50,7 @@ export function EnergyMeter({
   return (
     <section className="glass-strong rounded-3xl p-6">
       <header className="mb-4 flex items-center gap-2">
-        <Sparkles className="h-4 w-4 text-accent" />
+        <Gauge className="h-4 w-4 text-accent" />
         <h3 className="font-display text-sm font-semibold uppercase tracking-widest text-muted-foreground">
           Progreso del día
         </h3>

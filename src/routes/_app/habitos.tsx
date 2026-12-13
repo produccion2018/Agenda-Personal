@@ -19,7 +19,7 @@ import {
 } from "@/components/app/kit";
 
 export const Route = createFileRoute("/_app/habitos")({
-  head: () => ({ meta: [{ title: "Hábitos y salud — LifeSync" }] }),
+  head: () => ({ meta: [{ title: "Hábitos y salud — Mi Agenda" }] }),
   component: HabitsPage,
 });
 

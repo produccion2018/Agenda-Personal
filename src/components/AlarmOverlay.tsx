@@ -99,7 +99,8 @@ export function AlarmOverlay() {
       .catch(() => {});
 
     const prefs = me.prefs;
-    if (prefs.sounds_enabled) {
+    {
+      // El sonido es obligatorio en cada aviso
       const sound =
         current.sound === "default"
           ? current.is_alarm
@@ -118,7 +119,8 @@ export function AlarmOverlay() {
         stopRef.current = stop;
       });
     }
-    if (prefs.vibration && current.vibrate) {
+    {
+      // La vibración también (si el dispositivo la soporta)
       vibrate(current.is_alarm ? [600, 300, 600, 300, 600, 300, 600] : [300, 150, 300]);
     }
     if (me.notif.browser && document.visibilityState !== "visible") {

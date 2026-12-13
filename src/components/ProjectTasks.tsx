@@ -214,7 +214,7 @@ export function TaskRow({
               />
               <div
                 className="absolute right-0 top-10 z-20 w-52 rounded-2xl border border-border p-1.5 shadow-xl"
-                style={{ background: "var(--color-popover)" }}
+                style={{ background: "var(--color-popover)", borderColor: "var(--color-border)" }}
               >
                 <MenuItem
                   icon={Pencil}

@@ -1,6 +1,6 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import * as AlertPrimitive from "@radix-ui/react-alert-dialog";
-import { Loader2, Share2, X, type LucideIcon } from "lucide-react";
+import { Loader2, Plus, Share2, X, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
@@ -23,18 +23,53 @@ export function PageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <header className="glass-strong mb-6 flex flex-wrap items-center gap-4 rounded-3xl p-5">
-      {Icon && (
-        <div className="gradient-primary grid h-12 w-12 shrink-0 place-items-center rounded-2xl glow-ring">
-          <Icon className="h-6 w-6 text-primary-foreground" />
+    <header className="hero-gradient animate-rise relative mb-4 overflow-hidden rounded-3xl p-4 sm:mb-6 sm:p-6">
+      <div className="pointer-events-none absolute -right-10 -top-16 h-44 w-44 rounded-full bg-white/10 blur-2xl" />
+      <div className="relative flex flex-wrap items-center gap-4">
+        {Icon && (
+          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-white/15 ring-1 ring-white/25 backdrop-blur sm:h-12 sm:w-12">
+            <Icon className="h-6 w-6 text-white" />
+          </div>
+        )}
+        <div className="min-w-0 flex-1">
+          <h1 className="font-display text-xl font-bold text-white sm:text-3xl">{title}</h1>
+          {subtitle && <p className="mt-0.5 text-xs text-white/75 sm:text-sm">{subtitle}</p>}
         </div>
-      )}
-      <div className="min-w-0 flex-1">
-        <h1 className="font-display text-2xl font-bold">{title}</h1>
-        {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
+        {actions && (
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto [&_button]:shadow-lg">
+            {actions}
+          </div>
+        )}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </header>
+  );
+}
+
+const TONES = {
+  violet: "from-violet-500 to-fuchsia-500 text-violet-500",
+  blue: "from-indigo-500 to-sky-500 text-indigo-500",
+  pink: "from-pink-500 to-rose-500 text-pink-500",
+  green: "from-emerald-500 to-teal-500 text-emerald-500",
+  amber: "from-amber-500 to-orange-500 text-amber-500",
+} as const;
+export type Tone = keyof typeof TONES;
+
+export function IconBadge({
+  icon: Icon,
+  tone = "violet",
+  size = 40,
+}: {
+  icon: LucideIcon;
+  tone?: Tone;
+  size?: number;
+}) {
+  return (
+    <span
+      className={cn("icon-badge shrink-0 bg-gradient-to-br", TONES[tone])}
+      style={{ width: size, height: size }}
+    >
+      <Icon className="text-white" style={{ width: size * 0.48, height: size * 0.48 }} />
+    </span>
   );
 }
 
@@ -44,20 +79,27 @@ export function Panel({
   actions,
   children,
   className,
+  icon,
+  tone,
 }: {
   title?: ReactNode;
   subtitle?: ReactNode;
   actions?: ReactNode;
   children: ReactNode;
   className?: string;
+  icon?: LucideIcon;
+  tone?: Tone;
 }) {
   return (
-    <section className={cn("glass-strong rounded-3xl p-5 sm:p-6", className)}>
+    <section className={cn("card-premium animate-rise rounded-3xl p-5 sm:p-6", className)}>
       {(title || actions) && (
         <header className="mb-4 flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            {title && <h3 className="font-display text-lg font-semibold">{title}</h3>}
-            {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
+          <div className="flex min-w-0 items-center gap-3">
+            {icon && <IconBadge icon={icon} tone={tone} />}
+            <div className="min-w-0">
+              {title && <h3 className="font-display text-lg font-semibold">{title}</h3>}
+              {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
+            </div>
           </div>
           {actions}
         </header>
@@ -253,7 +295,7 @@ export function Modal({
             "glass-strong fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] flex-col rounded-t-3xl outline-none data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom-10 sm:inset-x-auto sm:bottom-auto sm:left-1/2 sm:top-1/2 sm:w-full sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-3xl",
             wide ? "sm:max-w-2xl" : "sm:max-w-lg",
           )}
-          style={{ background: "var(--color-popover)" }}
+          style={{ background: "var(--color-popover)", borderColor: "var(--color-border)" }}
         >
           <div className="flex items-start gap-3 border-b border-border px-5 py-4">
             <div className="min-w-0 flex-1">
@@ -313,7 +355,7 @@ export function ConfirmDialog({
         <AlertPrimitive.Overlay className="fixed inset-0 z-[60] bg-background/70 backdrop-blur-sm" />
         <AlertPrimitive.Content
           className="glass-strong fixed left-1/2 top-1/2 z-[60] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-3xl p-6"
-          style={{ background: "var(--color-popover)" }}
+          style={{ background: "var(--color-popover)", borderColor: "var(--color-border)" }}
         >
           <AlertPrimitive.Title className="font-display text-lg font-semibold">
             {title}
@@ -561,7 +603,7 @@ export function SegmentedTabs<T extends string>({
   options: { value: T; label: string; count?: number }[];
 }) {
   return (
-    <div className="flex gap-1 overflow-x-auto rounded-2xl bg-secondary/40 p-1" role="tablist">
+    <div className="flex flex-wrap gap-1 rounded-2xl bg-secondary/40 p-1" role="tablist">
       {options.map((o) => (
         <button
           key={o.value}
@@ -569,7 +611,7 @@ export function SegmentedTabs<T extends string>({
           aria-selected={value === o.value}
           onClick={() => onChange(o.value)}
           className={cn(
-            "flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-medium transition-colors",
+            "flex min-h-10 grow items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-medium transition-colors sm:grow-0",
             value === o.value
               ? "gradient-primary text-primary-foreground"
               : "text-muted-foreground hover:text-foreground",
@@ -623,5 +665,19 @@ export function AlertSelect({
         </option>
       ))}
     </select>
+  );
+}
+
+/** Botón flotante "+" para crear rápido en el celular (queda sobre la barra inferior). */
+export function Fab({ onClick, label }: { onClick: () => void; label: string }) {
+  return (
+    <button
+      onClick={onClick}
+      aria-label={label}
+      title={label}
+      className="gradient-primary fixed bottom-[calc(6rem+env(safe-area-inset-bottom))] right-4 z-40 grid h-14 w-14 place-items-center rounded-full text-primary-foreground shadow-[0_15px_35px_-10px_var(--color-primary)] ring-4 ring-background/60 transition-transform active:scale-95 md:hidden"
+    >
+      <Plus className="h-6 w-6" />
+    </button>
   );
 }

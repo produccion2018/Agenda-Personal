@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { CheckCircle2, Plus, Search } from "lucide-react";
+import { CheckCircle2, Plus, Search, SlidersHorizontal } from "lucide-react";
 import { z } from "zod";
 import { listTasks, type Task } from "@/functions/tasks";
 import { qk, SYNC_MS, useMe } from "@/lib/api";
@@ -11,6 +11,7 @@ import {
   Button,
   CategorySelect,
   EmptyState,
+  Fab,
   ErrorState,
   PageHeader,
   SegmentedTabs,
@@ -19,7 +20,7 @@ import {
 
 export const Route = createFileRoute("/_app/tareas")({
   validateSearch: z.object({ open: z.string().optional(), nueva: z.boolean().optional() }),
-  head: () => ({ meta: [{ title: "Tareas — LifeSync" }] }),
+  head: () => ({ meta: [{ title: "Tareas — Mi Agenda" }] }),
   component: TasksPage,
 });
 
@@ -45,6 +46,7 @@ function TasksPage() {
   const [category, setCategory] = useState<string | null>(null);
   const [editing, setEditing] = useState<Task | null>(null);
   const [open, setOpen] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
 
   const tz = me?.prefs.timezone ?? "UTC";
   const today = todayInTz(tz);
@@ -100,6 +102,8 @@ function TasksPage() {
     return true;
   });
 
+  const activeFilters = [priority, status, category].filter(Boolean).length;
+
   const edit = (t: Task | null) => {
     setEditing(t);
     setOpen(true);
@@ -112,11 +116,12 @@ function TasksPage() {
         title="Tareas"
         subtitle={`${buckets.hoy.length} para hoy · ${buckets.vencidas.length} vencida(s) · ${buckets.semana.length} esta semana`}
         actions={
-          <Button onClick={() => edit(null)}>
+          <Button className="hidden md:inline-flex" onClick={() => edit(null)}>
             <Plus className="h-4 w-4" /> Nueva tarea
           </Button>
         }
       />
+      <Fab onClick={() => edit(null)} label="Nueva tarea" />
 
       <div className="mb-4 space-y-3">
         <SegmentedTabs<View>
@@ -134,18 +139,34 @@ function TasksPage() {
           ]}
         />
         <div className="grid gap-2 sm:grid-cols-4">
-          <div className="relative sm:col-span-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <input
-              className="field pl-9"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Filtrar…"
-              aria-label="Filtrar tareas"
-            />
+          <div className="flex gap-2 sm:col-span-1">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <input
+                className="field pl-9"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="Filtrar…"
+                aria-label="Filtrar tareas"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowFilters((v) => !v)}
+              aria-expanded={showFilters}
+              aria-label="Más filtros"
+              className={`relative grid h-11 w-11 shrink-0 place-items-center rounded-2xl border border-border sm:hidden ${showFilters ? "gradient-primary text-primary-foreground" : "bg-secondary/40"}`}
+            >
+              <SlidersHorizontal className="h-4 w-4" />
+              {activeFilters > 0 && (
+                <span className="absolute -right-1 -top-1 grid h-4 w-4 place-items-center rounded-full bg-accent text-[10px] font-bold text-accent-foreground">
+                  {activeFilters}
+                </span>
+              )}
+            </button>
           </div>
           <select
-            className="field"
+            className={`field ${showFilters ? "" : "hidden sm:block"}`}
             value={priority}
             onChange={(e) => setPriority(e.target.value)}
             aria-label="Prioridad"
@@ -156,7 +177,7 @@ function TasksPage() {
             <option value="baja">Baja</option>
           </select>
           <select
-            className="field"
+            className={`field ${showFilters ? "" : "hidden sm:block"}`}
             value={status}
             onChange={(e) => setStatus(e.target.value)}
             aria-label="Estado"
@@ -168,7 +189,9 @@ function TasksPage() {
               </option>
             ))}
           </select>
-          <CategorySelect value={category} onChange={setCategory} />
+          <div className={showFilters ? "" : "hidden sm:block"}>
+            <CategorySelect value={category} onChange={setCategory} />
+          </div>
         </div>
       </div>
 

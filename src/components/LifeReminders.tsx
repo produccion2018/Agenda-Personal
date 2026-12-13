@@ -147,7 +147,7 @@ export function ReminderRow({ r, onEdit }: { r: Reminder; onEdit: (r: Reminder) 
         )}
       </span>
       <button className="min-w-0 flex-1 text-left" onClick={() => onEdit(r)}>
-        <p className="truncate text-sm font-medium">{r.title}</p>
+        <p className="break-words text-sm font-medium">{r.title}</p>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
           <span className={cn(overdue && "font-semibold text-destructive")}>
             {r.status === "active"
@@ -190,7 +190,7 @@ export function ReminderRow({ r, onEdit }: { r: Reminder; onEdit: (r: Reminder) 
             />
             <div
               className="absolute right-0 top-10 z-20 w-52 rounded-2xl border border-border p-1.5 shadow-xl"
-              style={{ background: "var(--color-popover)" }}
+              style={{ background: "var(--color-popover)", borderColor: "var(--color-border)" }}
             >
               <MenuBtn
                 icon={Pencil}
@@ -313,7 +313,7 @@ export function ReminderEditor({
       recurrence_days: reminder?.recurrence_days ?? [],
       sound: reminder?.sound ?? "default",
       volume: reminder?.volume ?? me?.prefs.volume ?? 70,
-      vibrate: reminder?.vibrate ?? true,
+      vibrate: true,
       repeat_count: reminder?.repeat_count ?? 3,
       is_alarm: reminder?.is_alarm ?? false,
       share: {
@@ -487,7 +487,7 @@ export function ReminderEditor({
         <Field label={`Volumen: ${d.volume}%`}>
           <input
             type="range"
-            min={0}
+            min={30}
             max={100}
             value={d.volume}
             onChange={(e) => setD({ ...d, volume: Number(e.target.value) })}
@@ -510,21 +510,10 @@ export function ReminderEditor({
             </select>
           </Field>
         )}
-        <div className="flex items-end">
-          <Toggle
-            checked={d.vibrate}
-            onChange={(v) => {
-              setD({ ...d, vibrate: v });
-              if (v) vibrate(200);
-            }}
-            label="Vibrar"
-            description={
-              vibrationSupported()
-                ? "Si el dispositivo lo permite"
-                : "Este dispositivo no soporta vibración"
-            }
-          />
-        </div>
+        <p className="flex items-end text-xs text-muted-foreground">
+          Suena y vibra siempre
+          {vibrationSupported() ? "" : " (este dispositivo no soporta vibración)"}.
+        </p>
         {isOwner && !sourced && (
           <div className="sm:col-span-2">
             <ShareControl value={d.share} onChange={(share) => setD({ ...d, share })} />
@@ -562,7 +551,10 @@ export function LifeReminders({
           <h3 className="font-display text-lg font-semibold">Próximos recordatorios</h3>
           <p className="text-sm text-muted-foreground">Lo que no se te puede pasar</p>
         </div>
-        <Link to="/recordatorios" className="text-xs font-medium text-accent hover:underline">
+        <Link
+          to="/recordatorios"
+          className="shrink-0 whitespace-nowrap text-xs font-medium text-accent hover:underline"
+        >
           Ver todos
         </Link>
       </header>
@@ -586,7 +578,7 @@ export function LifeReminders({
                 ) : (
                   <Clock3 className="h-4 w-4 text-accent" />
                 )}
-                <p className="min-w-0 flex-1 truncate text-sm font-medium">{r.title}</p>
+                <p className="min-w-0 flex-1 break-words text-sm font-medium">{r.title}</p>
                 <span
                   className={cn(
                     "shrink-0 text-xs",

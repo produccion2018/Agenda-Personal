@@ -48,11 +48,12 @@ import {
   Toggle,
   type RecurrenceValue,
   type ShareValue,
+  Fab,
 } from "@/components/app/kit";
 
 export const Route = createFileRoute("/_app/calendario")({
   validateSearch: z.object({ open: z.string().optional(), nuevo: z.boolean().optional() }),
-  head: () => ({ meta: [{ title: "Calendario — LifeSync" }] }),
+  head: () => ({ meta: [{ title: "Calendario — Mi Agenda" }] }),
   component: CalendarPage,
 });
 
@@ -212,12 +213,12 @@ function CalendarPage() {
             ev.stopPropagation();
             openEvent(o.event);
           }}
-          className="flex w-full items-center gap-1.5 truncate rounded-lg px-1.5 py-0.5 text-left text-[11px] hover:bg-secondary/60"
+          className="flex w-full items-center gap-1.5 break-words rounded-lg px-1.5 py-0.5 text-left text-[11px] hover:bg-secondary/60"
           style={{ borderLeft: `3px solid ${o.event.category_color ?? "var(--color-accent)"}` }}
           title={o.event.title}
         >
           {!compact && o.time && <span className="shrink-0 text-muted-foreground">{o.time}</span>}
-          <span className="truncate">{o.event.title}</span>
+          <span className="line-clamp-2 break-words">{o.event.title}</span>
         </button>
       );
     }
@@ -228,13 +229,13 @@ function CalendarPage() {
           openTask(o.task);
         }}
         className={cn(
-          "flex w-full items-center gap-1 truncate rounded-lg px-1.5 py-0.5 text-left text-[11px] hover:bg-secondary/60",
+          "flex w-full items-center gap-1 break-words rounded-lg px-1.5 py-0.5 text-left text-[11px] hover:bg-secondary/60",
           o.task.status === "completada" && "line-through opacity-60",
         )}
         title={o.task.title}
       >
         <CheckCircle2 className="h-3 w-3 shrink-0 text-accent" />
-        <span className="truncate">{o.task.title}</span>
+        <span className="line-clamp-2 break-words">{o.task.title}</span>
       </button>
     );
   };
@@ -345,11 +346,12 @@ function CalendarPage() {
         title="Calendario"
         subtitle="Eventos y tareas de cada fecha"
         actions={
-          <Button onClick={() => newEvent(selected)}>
+          <Button className="hidden md:inline-flex" onClick={() => newEvent(selected)}>
             <Plus className="h-4 w-4" /> Nuevo evento
           </Button>
         }
       />
+      <Fab onClick={() => newEvent(selected)} label="Nuevo evento" />
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <SegmentedTabs<CalView>

@@ -14,11 +14,12 @@ import {
   PageHeader,
   SegmentedTabs,
   Spinner,
+  Fab,
 } from "@/components/app/kit";
 
 export const Route = createFileRoute("/_app/recordatorios")({
   validateSearch: z.object({ open: z.string().optional(), nuevo: z.boolean().optional() }),
-  head: () => ({ meta: [{ title: "Recordatorios — LifeSync" }] }),
+  head: () => ({ meta: [{ title: "Recordatorios — Mi Agenda" }] }),
   component: RemindersPage,
 });
 
@@ -73,11 +74,12 @@ function RemindersPage() {
         title="Recordatorios"
         subtitle={`${active.length} activo(s)`}
         actions={
-          <Button onClick={() => edit(null)}>
+          <Button className="hidden md:inline-flex" onClick={() => edit(null)}>
             <Plus className="h-4 w-4" /> Nuevo recordatorio
           </Button>
         }
       />
+      <Fab onClick={() => edit(null)} label="Nuevo recordatorio" />
 
       {me && !me.notif.push && (
         <p className="mb-4 flex items-start gap-2 rounded-2xl border border-border bg-secondary/30 p-3 text-xs text-muted-foreground">
@@ -123,7 +125,7 @@ function RemindersPage() {
                 <span className="w-28 shrink-0 rounded-full bg-secondary px-2 py-0.5 text-center text-xs">
                   {ACTION_LABEL[h.action] ?? h.action}
                 </span>
-                <span className="min-w-0 flex-1 truncate">{h.title}</span>
+                <span className="min-w-0 flex-1 break-words">{h.title}</span>
                 <span className="shrink-0 text-xs text-muted-foreground">
                   {formatInstant(h.created_at, me?.prefs.timezone ?? "UTC", me?.prefs.date_format)}
                 </span>

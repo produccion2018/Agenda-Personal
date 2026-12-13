@@ -13,7 +13,7 @@ export const Route = createFileRoute("/restablecer")({
     if (!deps.token || deps.token.length < 10) return { valid: false, token: "" };
     return { ...(await checkResetToken({ data: { token: deps.token } })), token: deps.token };
   },
-  head: () => ({ meta: [{ title: "Nueva contraseña — LifeSync" }] }),
+  head: () => ({ meta: [{ title: "Nueva contraseña — Mi Agenda" }] }),
   component: ResetPage,
 });
 
@@ -57,7 +57,8 @@ function ResetPage() {
     setLoading(true);
     try {
       await resetPassword({ data: { token, password } });
-      await qc.invalidateQueries({ queryKey: qk.me });
+      // Nueva sesión: descartar cualquier dato en caché de otra cuenta
+      qc.clear();
       await navigate({ to: "/dashboard" });
     } catch (err) {
       setError(errorMessage(err));

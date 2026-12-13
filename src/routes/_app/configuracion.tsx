@@ -50,7 +50,7 @@ import {
   isIOS,
   isStandalone,
   pushSupported,
-  subscribeToPush,
+  enablePushNotifications,
 } from "@/lib/push";
 import { formatInstant, isValidTimeZone } from "@/lib/dates";
 import { cn } from "@/lib/utils";
@@ -82,7 +82,7 @@ type Tab = (typeof TABS)[number];
 
 export const Route = createFileRoute("/_app/configuracion")({
   validateSearch: z.object({ tab: z.enum(TABS).optional() }),
-  head: () => ({ meta: [{ title: "Configuración — LifeSync" }] }),
+  head: () => ({ meta: [{ title: "Configuración — Mi Agenda" }] }),
   component: SettingsPage,
 });
 
@@ -269,15 +269,14 @@ function SoundsTab({ me }: { me: Me }) {
         title="Sonidos"
         subtitle="La app nunca reproduce sonido al abrirse: solo cuando suena un aviso o cuando lo probás."
       >
-        <Toggle
-          checked={me.prefs.sounds_enabled}
-          onChange={(v) => save.mutate({ sounds_enabled: v })}
-          label="Sonidos activados"
-        />
+        <p className="rounded-2xl border border-accent/30 bg-accent/10 p-3 text-xs">
+          Los avisos <strong>siempre suenan y vibran</strong>. Acá elegís qué sonido y con qué
+          volumen.
+        </p>
         <Field label={`Volumen general: ${volume}%`} className="mt-4">
           <input
             type="range"
-            min={0}
+            min={30}
             max={100}
             value={volume}
             onChange={(e) => setVolume(Number(e.target.value))}
@@ -379,16 +378,11 @@ function SoundsTab({ me }: { me: Me }) {
           </div>
         </Panel>
         <Panel title="Vibración">
-          <Toggle
-            checked={me.prefs.vibration}
-            onChange={(v) => save.mutate({ vibration: v })}
-            label="Vibrar con los avisos"
-            description={
-              vibrationSupported()
-                ? "Disponible en este dispositivo."
-                : "Este navegador no permite vibrar (por ejemplo, iPhone)."
-            }
-          />
+          <p className="text-sm">
+            {vibrationSupported()
+              ? "La vibración está siempre activa en este dispositivo."
+              : "Este navegador no permite vibrar (por ejemplo, iPhone). El sonido sí funciona."}
+          </p>
           <Button
             variant="outline"
             size="sm"
@@ -434,14 +428,8 @@ function NotificationsTab({ me }: { me: Me }) {
     if (!push?.publicKey) return;
     setBusy(true);
     try {
-      const sub = await subscribeToPush(push.publicKey);
-      await subscribePush({
-        data: {
-          endpoint: sub.endpoint!,
-          keys: { p256dh: sub.keys!["p256dh"]!, auth: sub.keys!["auth"]! },
-          userAgent: navigator.userAgent.slice(0, 300),
-        },
-      });
+      unlockAudio();
+      await subscribePush({ data: await enablePushNotifications(push.publicKey) });
       setSubscribed(true);
       await refetch();
       toast.success("Notificaciones activadas en este dispositivo");
@@ -590,7 +578,9 @@ function NotificationsTab({ me }: { me: Me }) {
                   className="glass flex items-center gap-2 rounded-2xl px-3 py-2 text-sm"
                 >
                   <Smartphone className="h-4 w-4 shrink-0 text-accent" />
-                  <span className="min-w-0 flex-1 truncate">{d.user_agent ?? "Dispositivo"}</span>
+                  <span className="min-w-0 flex-1 break-words">
+                    {d.user_agent ?? "Dispositivo"}
+                  </span>
                   <button
                     onClick={() => removeDevice.mutate(d.id)}
                     className="grid h-8 w-8 place-items-center rounded-lg text-muted-foreground hover:text-destructive"
@@ -832,7 +822,7 @@ function ShareList({
               <span className="rounded-full bg-secondary px-2 text-[11px]">
                 {TYPE_LABEL[s.item_type]}
               </span>
-              <span className="min-w-0 flex-1 truncate">{s.title ?? "(eliminado)"}</span>
+              <span className="min-w-0 flex-1 break-words">{s.title ?? "(eliminado)"}</span>
               <span className="text-xs text-muted-foreground">
                 {s.other} · {s.permission === "edit" ? "edita" : "ve"}
               </span>
@@ -903,7 +893,7 @@ function UsersTab() {
                     <span className="text-xs text-muted-foreground">(vos)</span>
                   )}
                 </p>
-                <p className="truncate text-xs text-muted-foreground">
+                <p className="break-words text-xs text-muted-foreground">
                   {u.email} · {u.role === "admin" ? "Administrador" : "Miembro"}
                 </p>
               </div>
@@ -940,8 +930,35 @@ function UsersTab() {
                 <Copy className="h-4 w-4" />
               </Button>
             </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <a
+                href={`https://wa.me/?text=${encodeURIComponent(`${link.label.startsWith("Enlace de invitación") ? "Te invito a nuestra agenda (Mi Agenda). Entrá acá, elegí tu contraseña y listo:" : "Entrá acá para elegir una contraseña nueva en Mi Agenda:"} ${link.url}`)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="gradient-primary inline-flex min-h-11 items-center gap-2 rounded-2xl px-4 text-sm font-semibold text-primary-foreground"
+              >
+                <Send className="h-4 w-4" /> Enviar por WhatsApp
+              </a>
+              {typeof navigator !== "undefined" && "share" in navigator && (
+                <Button
+                  variant="outline"
+                  onClick={() =>
+                    navigator
+                      .share({
+                        title: "Mi Agenda",
+                        text: "Acceso a Mi Agenda",
+                        url: link.url,
+                      })
+                      .catch(() => {})
+                  }
+                >
+                  Compartir…
+                </Button>
+              )}
+            </div>
             <p className="mt-2 text-xs text-muted-foreground">
-              Mandáselo por WhatsApp o en persona. Es de un solo uso.
+              La otra persona abre el enlace, escribe su nombre y elige su propia contraseña. Es de
+              un solo uso.
             </p>
           </div>
         )}
@@ -998,7 +1015,7 @@ function UsersTab() {
                   key={i.id}
                   className="glass flex items-center gap-2 rounded-2xl px-3 py-2 text-sm"
                 >
-                  <span className="min-w-0 flex-1 truncate">{i.email}</span>
+                  <span className="min-w-0 flex-1 break-words">{i.email}</span>
                   <span className="text-xs text-muted-foreground">
                     {state} ·{" "}
                     {formatInstant(
@@ -1048,7 +1065,7 @@ function InstallTab() {
   return (
     <div className="grid gap-6 xl:grid-cols-2">
       <Panel
-        title="Instalar LifeSync"
+        title="Instalar Mi Agenda"
         subtitle="Se abre a pantalla completa, con su propio ícono, como una app nativa."
       >
         {installed ? (

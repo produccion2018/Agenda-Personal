@@ -1,6 +1,6 @@
 {
-  "name": "LifeSync — Agenda personal",
-  "short_name": "LifeSync",
+  "name": "Mi Agenda — Organiza, planifica, cumple",
+  "short_name": "Mi Agenda",
   "description": "Agenda privada de Mauro y Mireya: tareas, calendario, hábitos, notas y recordatorios.",
   "id": "/dashboard",
   "start_url": "/dashboard?source=pwa",

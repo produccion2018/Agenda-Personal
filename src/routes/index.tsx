@@ -9,7 +9,7 @@ export const Route = createFileRoute("/")({
   },
   loader: () => getSetupStatus(),
   head: () => ({
-    meta: [{ title: "Iniciar sesión — LifeSync" }],
+    meta: [{ title: "Iniciar sesión — Mi Agenda" }],
   }),
   component: LoginPage,
 });

@@ -14,11 +14,12 @@ import {
   PageHeader,
   SegmentedTabs,
   Spinner,
+  Fab,
 } from "@/components/app/kit";
 
 export const Route = createFileRoute("/_app/notas")({
   validateSearch: z.object({ open: z.string().optional(), nueva: z.boolean().optional() }),
-  head: () => ({ meta: [{ title: "Notas — LifeSync" }] }),
+  head: () => ({ meta: [{ title: "Notas — Mi Agenda" }] }),
   component: NotesPage,
 });
 
@@ -78,11 +79,12 @@ function NotesPage() {
         title="Notas"
         subtitle={`${data?.length ?? 0} nota(s)`}
         actions={
-          <Button onClick={() => edit(null)}>
+          <Button className="hidden md:inline-flex" onClick={() => edit(null)}>
             <Plus className="h-4 w-4" /> Nueva nota
           </Button>
         }
       />
+      <Fab onClick={() => edit(null)} label="Nueva nota" />
       <div className="mb-4 space-y-3">
         <SegmentedTabs
           value={tab}

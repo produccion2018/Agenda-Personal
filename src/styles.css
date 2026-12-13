@@ -160,10 +160,20 @@ html.light {
 }
 
 @utility glass-strong {
-  background: linear-gradient(145deg, var(--glass-strong-from), var(--glass-strong-to));
+  background:
+    linear-gradient(145deg, var(--glass-strong-from), var(--glass-strong-to)) padding-box,
+    linear-gradient(
+        150deg,
+        color-mix(in oklch, var(--color-accent) 50%, transparent),
+        color-mix(in oklch, var(--color-border) 70%, transparent) 40%,
+        color-mix(in oklch, var(--color-primary) 30%, transparent)
+      )
+      border-box;
+  border: 1px solid transparent;
   backdrop-filter: blur(26px) saturate(160%);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow-glow);
+  box-shadow:
+    var(--shadow-glow),
+    inset 0 1px 0 0 color-mix(in oklch, white 12%, transparent);
 }
 
 @utility gradient-primary {
@@ -286,4 +296,92 @@ html.light {
 
 @utility pb-nav {
   padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+}
+
+/* ───────────── Acabado premium ───────────── */
+
+/* Tarjeta con borde degradado sutil y brillo superior */
+@utility card-premium {
+  position: relative;
+  background:
+    linear-gradient(145deg, var(--glass-strong-from), var(--glass-strong-to)) padding-box,
+    linear-gradient(
+        150deg,
+        color-mix(in oklch, var(--color-accent) 55%, transparent),
+        color-mix(in oklch, var(--color-border) 60%, transparent) 40%,
+        color-mix(in oklch, var(--color-primary) 35%, transparent)
+      )
+      border-box;
+  border: 1px solid transparent;
+  backdrop-filter: blur(26px) saturate(160%);
+  box-shadow:
+    var(--shadow-glow),
+    inset 0 1px 0 0 color-mix(in oklch, white 14%, transparent);
+}
+
+/* Banner principal con degradado intenso (el mismo en claro y oscuro) */
+@utility hero-gradient {
+  background:
+    radial-gradient(600px 300px at 100% 0%, oklch(0.75 0.17 330 / 45%), transparent 60%),
+    radial-gradient(500px 280px at 0% 100%, oklch(0.6 0.2 265 / 55%), transparent 60%),
+    linear-gradient(135deg, oklch(0.42 0.2 300), oklch(0.3 0.16 285));
+  color: oklch(0.98 0.01 300);
+  box-shadow:
+    0 30px 70px -30px oklch(0.45 0.25 300 / 70%),
+    inset 0 1px 0 0 oklch(1 0 0 / 18%);
+}
+
+/* Insignia de ícono con color propio */
+@utility icon-badge {
+  display: grid;
+  place-items: center;
+  border-radius: 0.9rem;
+  box-shadow:
+    inset 0 1px 0 0 oklch(1 0 0 / 25%),
+    0 8px 20px -10px currentColor;
+}
+
+@utility lift {
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
+  &:hover {
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes orb-drift {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(30px, -20px) scale(1.08);
+  }
+}
+
+@utility animate-orb {
+  animation: orb-drift 14s ease-in-out infinite;
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@utility animate-rise {
+  animation: rise-in 0.35s ease-out both;
+}
+
+/* Evita cualquier desborde horizontal accidental */
+html,
+body {
+  overflow-x: clip;
 }

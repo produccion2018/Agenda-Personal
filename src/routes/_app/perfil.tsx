@@ -14,7 +14,7 @@ import { PasswordInput } from "@/views/AuthView";
 import { Button, ErrorState, Field, PageHeader, Panel, Spinner } from "@/components/app/kit";
 
 export const Route = createFileRoute("/_app/perfil")({
-  head: () => ({ meta: [{ title: "Perfil — LifeSync" }] }),
+  head: () => ({ meta: [{ title: "Perfil — Mi Agenda" }] }),
   component: ProfilePage,
 });
 
@@ -262,7 +262,7 @@ function ProfilePage() {
             <ul className="space-y-2 text-sm">
               {data.sessions.map((s) => (
                 <li key={s.id} className="glass rounded-2xl px-3 py-2">
-                  <p className="truncate">{s.user_agent || "Dispositivo desconocido"}</p>
+                  <p className="break-words">{s.user_agent || "Dispositivo desconocido"}</p>
                   <p className="text-xs text-muted-foreground">
                     Inició:{" "}
                     {formatInstant(

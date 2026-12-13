@@ -207,7 +207,7 @@ export const requestPasswordReset = createServerFn({ method: "POST" })
       const link = await createResetLink(user.id);
       await sendMail(
         data.email,
-        "Restablecer tu contraseña de LifeSync",
+        "Restablecer tu contraseña de Mi Agenda",
         `<p>Hola ${escapeHtml(user.name)},</p><p>Para elegir una contraseña nueva entrá a este enlace (vence en 1 hora):</p><p><a href="${link}">${link}</a></p><p>Si no lo pediste, ignorá este correo.</p>`,
       );
     }
@@ -288,8 +288,8 @@ export const createInvitation = createServerFn({ method: "POST" })
     const link = `${appUrl()}/invitacion?token=${token}`;
     const emailed = await sendMail(
       data.email,
-      `${admin.name} te invitó a su agenda LifeSync`,
-      `<p>Hola${data.name ? " " + escapeHtml(data.name) : ""},</p><p>${escapeHtml(admin.name)} te invitó a usar la agenda compartida LifeSync. Creá tu cuenta desde este enlace (vence en 7 días):</p><p><a href="${link}">${link}</a></p>`,
+      `${admin.name} te invitó a Mi Agenda`,
+      `<p>Hola${data.name ? " " + escapeHtml(data.name) : ""},</p><p>${escapeHtml(admin.name)} te invitó a usar Mi Agenda, la agenda compartida. Creá tu cuenta desde este enlace (vence en 7 días):</p><p><a href="${link}">${link}</a></p>`,
     );
     return { link, emailed };
   });

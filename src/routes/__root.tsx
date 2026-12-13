@@ -81,18 +81,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { title: "LifeSync — Agenda personal" },
+      { title: "Mi Agenda — Organiza, planifica, cumple" },
       {
         name: "description",
         content:
           "Agenda privada de Mauro y Mireya: tareas, calendario, hábitos, notas y recordatorios.",
       },
       { name: "theme-color", content: "#1a0f2b" },
-      { name: "application-name", content: "LifeSync" },
+      { name: "application-name", content: "Mi Agenda" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
-      { name: "apple-mobile-web-app-title", content: "LifeSync" },
+      { name: "apple-mobile-web-app-title", content: "Mi Agenda" },
       { name: "robots", content: "noindex, nofollow" },
     ],
     links: [

@@ -167,7 +167,7 @@ export function HabitCard({
               />
               <div
                 className="absolute right-0 top-10 z-20 w-44 rounded-2xl border border-border p-1.5 shadow-xl"
-                style={{ background: "var(--color-popover)" }}
+                style={{ background: "var(--color-popover)", borderColor: "var(--color-border)" }}
               >
                 <button
                   onClick={() => (setMenu(false), onEdit(habit))}
@@ -271,7 +271,7 @@ const ICONS = [
   "🚶",
   "🙏",
   "🧴",
-  "✨",
+  "🌱",
 ];
 const COLORS = [
   "#a78bfa",
@@ -315,7 +315,7 @@ export function HabitEditor({
     id: habit?.id,
     name: habit?.name ?? "",
     description: habit?.description ?? "",
-    icon: habit?.icon ?? (medication ? "💊" : "✨"),
+    icon: habit?.icon ?? (medication ? "💊" : "🌱"),
     color: habit?.color ?? "#a78bfa",
     frequency: habit?.frequency ?? "daily",
     days_of_week: habit?.days_of_week ?? [],
@@ -395,7 +395,7 @@ export function HabitEditor({
           <Toggle
             checked={d.is_medication}
             onChange={(v) =>
-              setD({ ...d, is_medication: v, icon: v && d.icon === "✨" ? "💊" : d.icon })
+              setD({ ...d, is_medication: v, icon: v && d.icon === "🌱" ? "💊" : d.icon })
             }
             label="Es un medicamento"
             description="Permite registrar cada toma como realizada u omitida."
@@ -405,7 +405,7 @@ export function HabitEditor({
           <Field
             label="Indicación (tal como la dio el médico)"
             className="sm:col-span-2"
-            hint="LifeSync solo registra esta indicación: no la modifica ni sugiere cambios de dosis. Ante cualquier duda, consultá a tu médico."
+            hint="Mi Agenda solo registra esta indicación: no la modifica ni sugiere cambios de dosis. Ante cualquier duda, consultá a tu médico."
           >
             <input
               className="field"
@@ -587,8 +587,8 @@ export function HabitTracker({ habits, today }: { habits: HabitWithStats[]; toda
               {h.icon}
             </span>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium">{h.name}</p>
-              <p className="truncate text-xs text-muted-foreground">
+              <p className="break-words text-sm font-medium">{h.name}</p>
+              <p className="break-words text-xs text-muted-foreground">
                 {h.dose_label || h.goal_text || (h.times.length ? h.times.join(", ") : "")}
               </p>
             </div>

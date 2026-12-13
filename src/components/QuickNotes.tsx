@@ -464,7 +464,10 @@ export function QuickNotes({
             Apuntá ideas al vuelo, por texto o por voz
           </p>
         </div>
-        <Link to="/notas" className="text-xs font-medium text-accent hover:underline">
+        <Link
+          to="/notas"
+          className="shrink-0 whitespace-nowrap text-xs font-medium text-accent hover:underline"
+        >
           Ver todas
         </Link>
       </header>

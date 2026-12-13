@@ -6,6 +6,8 @@ import { applyTheme } from "@/lib/theme";
 import { MobileNav, Sidebar } from "@/components/Sidebar";
 import { TopBar } from "@/components/app/TopBar";
 import { AlarmOverlay } from "@/components/AlarmOverlay";
+import { NotificationsPrompt, notifyFeedback } from "@/components/InboxPanel";
+import { useQueryClient } from "@tanstack/react-query";
 
 /** Layout protegido: la sesión se valida en el servidor antes de mostrar cualquier pantalla. */
 export const Route = createFileRoute("/_app")({
@@ -21,9 +23,11 @@ export const Route = createFileRoute("/_app")({
 function Splash() {
   return (
     <div className="grid min-h-dvh place-items-center" role="status" aria-label="Cargando">
-      <div className="gradient-primary animate-alarm grid h-14 w-14 place-items-center rounded-2xl font-display text-2xl font-bold text-primary-foreground">
-        L
-      </div>
+      <img
+        src="/logo-mark.png"
+        alt=""
+        className="animate-alarm h-20 w-20 rounded-3xl object-cover shadow-[0_20px_50px_-15px_var(--color-primary)]"
+      />
     </div>
   );
 }
@@ -44,6 +48,19 @@ function AppLayout() {
     return () => mq.removeEventListener("change", onChange);
   }, [theme]);
 
+  // Un push que llega con la app abierta: sonar, vibrar y refrescar datos
+  const qc = useQueryClient();
+  useEffect(() => {
+    if (!("serviceWorker" in navigator)) return;
+    const onMessage = (e: MessageEvent) => {
+      if ((e.data as { type?: string } | null)?.type !== "push") return;
+      void qc.invalidateQueries();
+      if (!(e.data as { reminderId?: string }).reminderId) notifyFeedback(me?.prefs);
+    };
+    navigator.serviceWorker.addEventListener("message", onMessage);
+    return () => navigator.serviceWorker.removeEventListener("message", onMessage);
+  }, [qc, me?.prefs]);
+
   if (!mounted) return <Splash />;
 
   return (
@@ -60,6 +77,7 @@ function AppLayout() {
         className="pb-nav min-w-0 flex-1 px-4 pt-[max(1rem,env(safe-area-inset-top))] md:px-8 md:pb-8 md:pt-6"
       >
         <TopBar />
+        <NotificationsPrompt />
         <Outlet />
       </main>
       <MobileNav />

@@ -21,7 +21,7 @@ import { HabitTracker } from "@/components/HabitTracker";
 import { LifeReminders } from "@/components/LifeReminders";
 import { InboxPanel } from "@/components/InboxPanel";
 import { QuickNotes } from "@/components/QuickNotes";
-import { ErrorState, ProgressBar, Spinner } from "@/components/app/kit";
+import { ErrorState, IconBadge, ProgressBar, Spinner } from "@/components/app/kit";
 
 /** Panel principal: todo calculado a partir de los datos reales del usuario. */
 
@@ -36,10 +36,16 @@ function useClock(tz: string) {
 }
 
 const QUICK = [
-  { to: "/tareas", search: { nueva: true }, label: "Tarea", icon: Plus },
-  { to: "/calendario", search: { nuevo: true }, label: "Evento", icon: CalendarPlus },
-  { to: "/recordatorios", search: { nuevo: true }, label: "Recordatorio", icon: BellPlus },
-  { to: "/notas", search: { nueva: true }, label: "Nota", icon: NotebookPen },
+  { to: "/tareas", search: { nueva: true }, label: "Tarea", icon: Plus, tone: "violet" },
+  { to: "/calendario", search: { nuevo: true }, label: "Evento", icon: CalendarPlus, tone: "blue" },
+  {
+    to: "/recordatorios",
+    search: { nuevo: true },
+    label: "Recordatorio",
+    icon: BellPlus,
+    tone: "pink",
+  },
+  { to: "/notas", search: { nueva: true }, label: "Nota", icon: NotebookPen, tone: "amber" },
 ] as const;
 
 export function DashboardView() {
@@ -89,42 +95,69 @@ export function DashboardView() {
 
   return (
     <>
-      <header className="glass-strong mb-6 flex flex-wrap items-center gap-4 rounded-3xl p-5">
-        <div className="min-w-0 flex-1">
-          <p className="text-xs uppercase tracking-[0.3em] text-accent">
-            {formatLong(clock.date, true)}
-          </p>
-          <h1 className="mt-1 font-display text-2xl font-bold">
-            {greeting(clock.time)}, {firstName}
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            {summary.length
-              ? summary.join(" · ")
-              : "No tenés pendientes urgentes. ¡Buen momento para planificar!"}
-          </p>
+      <header className="hero-gradient animate-rise relative mb-4 overflow-hidden rounded-3xl p-5 sm:mb-6 sm:p-7">
+        <div className="animate-orb pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-fuchsia-400/25 blur-3xl" />
+        <div className="animate-orb pointer-events-none absolute -bottom-24 left-10 h-56 w-56 rounded-full bg-indigo-400/25 blur-3xl" />
+        <div className="relative flex items-start gap-4">
+          <img
+            src="/logo-mark.png"
+            alt=""
+            className="hidden h-20 w-20 shrink-0 rounded-2xl object-cover ring-1 ring-white/25 shadow-xl sm:block"
+          />
+          <div className="min-w-0 flex-1">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-white/70 first-letter:uppercase">
+              {formatLong(clock.date, true)}
+            </p>
+            <h1 className="mt-1 font-display text-2xl font-bold text-white sm:text-3xl">
+              {greeting(clock.time)}, {firstName}
+            </h1>
+            <p className="mt-1 text-sm text-white/80">
+              {summary.length
+                ? summary.join(" · ")
+                : "No tenés pendientes urgentes. ¡Buen momento para planificar!"}
+            </p>
+          </div>
+          <div className="shrink-0 text-right">
+            <p
+              className="font-display text-3xl font-bold tabular-nums text-white drop-shadow sm:text-5xl"
+              aria-label={`Hora actual ${clock.time}`}
+            >
+              {clock.time}
+            </p>
+            <p className="text-xs capitalize text-white/70">
+              {formatLong(clock.date).split(" ")[0]}
+            </p>
+          </div>
         </div>
-        <div className="text-right">
-          <p
-            className="font-display text-4xl font-bold text-gradient tabular-nums"
-            aria-label={`Hora actual ${clock.time}`}
-          >
-            {clock.time}
-          </p>
-          <p className="text-xs capitalize text-muted-foreground">
-            {formatLong(clock.date).split(" ")[0]}
-          </p>
+        <div className="relative mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+          {[
+            { label: "Para hoy", value: tasks.today.length },
+            { label: "Vencidas", value: tasks.overdue.length },
+            { label: "Compromisos", value: data.events.length },
+            { label: "Progreso del día", value: `${dayPct}%` },
+          ].map((s) => (
+            <div
+              key={s.label}
+              className="rounded-2xl bg-white/12 px-3 py-2.5 ring-1 ring-white/20 backdrop-blur"
+            >
+              <p className="font-display text-xl font-bold text-white sm:text-2xl">{s.value}</p>
+              <p className="text-[11px] font-medium uppercase tracking-wider text-white/70">
+                {s.label}
+              </p>
+            </div>
+          ))}
         </div>
       </header>
 
-      <div className="mb-6 grid grid-cols-4 gap-2 sm:gap-3">
-        {QUICK.map(({ to, search, label, icon: Icon }) => (
+      <div className="mb-4 grid grid-cols-4 gap-2 sm:mb-6 sm:gap-3">
+        {QUICK.map(({ to, search, label, icon, tone }) => (
           <Link
             key={to}
             to={to}
             search={search as never}
-            className="glass flex min-h-16 flex-col items-center justify-center gap-1 rounded-2xl p-2 text-xs font-medium transition-colors hover:bg-secondary/50 sm:flex-row sm:gap-2 sm:text-sm"
+            className="card-premium lift flex min-h-20 flex-col items-center justify-center gap-2 rounded-2xl p-2 text-xs font-semibold sm:flex-row sm:gap-3 sm:text-sm"
           >
-            <Icon className="h-5 w-5 text-accent" /> {label}
+            <IconBadge icon={icon} tone={tone} size={36} /> {label}
           </Link>
         ))}
       </div>
@@ -156,7 +189,10 @@ export function DashboardView() {
                 <h3 className="font-display text-lg font-semibold">Próximos compromisos</h3>
                 <p className="text-sm text-muted-foreground">Eventos de los próximos 7 días</p>
               </div>
-              <Link to="/calendario" className="text-xs font-medium text-accent hover:underline">
+              <Link
+                to="/calendario"
+                className="shrink-0 whitespace-nowrap text-xs font-medium text-accent hover:underline"
+              >
                 Calendario
               </Link>
             </header>
@@ -178,12 +214,12 @@ export function DashboardView() {
                     >
                       <CalendarDays className="h-4 w-4 shrink-0 text-accent" />
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium">{e.title}</p>
+                        <p className="break-words text-sm font-medium">{e.title}</p>
                         <p className="flex items-center gap-2 text-xs text-muted-foreground">
                           {relativeDay(e.date, data.today)}{" "}
                           {e.all_day || !e.start_time ? "· todo el día" : `· ${e.start_time}`}
                           {e.location && (
-                            <span className="flex items-center gap-0.5 truncate">
+                            <span className="flex items-center gap-0.5 break-words">
                               <MapPin className="h-3 w-3" />
                               {e.location}
                             </span>
@@ -217,7 +253,10 @@ export function DashboardView() {
           <section className="glass-strong rounded-3xl p-6">
             <header className="mb-4 flex items-center justify-between">
               <h3 className="font-display text-lg font-semibold">Mi día</h3>
-              <Link to="/mi-dia" className="text-xs font-medium text-accent hover:underline">
+              <Link
+                to="/mi-dia"
+                className="shrink-0 whitespace-nowrap text-xs font-medium text-accent hover:underline"
+              >
                 Abrir
               </Link>
             </header>
