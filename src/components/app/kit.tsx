@@ -1,7 +1,17 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import * as AlertPrimitive from "@radix-ui/react-alert-dialog";
-import { Loader2, Plus, Share2, X, type LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { Copy, Download, Loader2, Plus, Share2, X, type LucideIcon } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { toast } from "sonner";
+import {
+  INSTALLABLE_EVENT,
+  getInstallPrompt,
+  isAndroid,
+  isIOS,
+  isInAppBrowser,
+  isStandalone,
+  promptInstall,
+} from "@/lib/push";
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 import { qk, useMe } from "@/lib/api";
@@ -714,5 +724,195 @@ export function Fab({ onClick, label }: { onClick: () => void; label: string }) 
     >
       <Plus className="h-6 w-6" />
     </button>
+  );
+}
+
+// ───────────── Instalar la app (PWA) ─────────────
+
+/** Estado de instalación: si ya está instalada y si el navegador ofrece el diálogo nativo. */
+export function useInstallState() {
+  const [state, setState] = useState({ ready: false, installed: false, canPrompt: false });
+  useEffect(() => {
+    const update = () =>
+      setState({ ready: true, installed: isStandalone(), canPrompt: Boolean(getInstallPrompt()) });
+    update();
+    window.addEventListener(INSTALLABLE_EVENT, update);
+    window.addEventListener("appinstalled", update);
+    return () => {
+      window.removeEventListener(INSTALLABLE_EVENT, update);
+      window.removeEventListener("appinstalled", update);
+    };
+  }, []);
+  return state;
+}
+
+function InstallHelp({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+}) {
+  const inApp = isInAppBrowser();
+  const ios = isIOS();
+  const android = isAndroid();
+  const url = typeof window !== "undefined" ? `${window.location.origin}/` : "";
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success("Enlace copiado");
+    } catch {
+      toast.error("No se pudo copiar. Mantené apretado el enlace para copiarlo.");
+    }
+  };
+  return (
+    <Modal open={open} onOpenChange={onOpenChange} title="Instalar Mi Agenda">
+      <div className="space-y-4 text-sm">
+        {inApp && (
+          <div className="rounded-2xl border border-warning/50 bg-warning/10 p-3">
+            <p className="font-semibold">
+              Abriste el enlace dentro de otra app (WhatsApp, Instagram…)
+            </p>
+            <p className="mt-1 text-muted-foreground">
+              Desde ahí no se puede instalar. Tocá ⋮ o los tres puntos y elegí “Abrir en Chrome”
+              {ios ? " (en iPhone: “Abrir en Safari”)" : ""}, o copiá el enlace y pegalo en el
+              navegador.
+            </p>
+            <div className="mt-3 flex gap-2">
+              <input
+                readOnly
+                value={url}
+                className="field py-2 text-xs"
+                aria-label="Enlace de la app"
+              />
+              <Button size="icon" variant="outline" onClick={copy} aria-label="Copiar enlace">
+                <Copy className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+        )}
+        {(ios || !android) && (
+          <div>
+            <p className="font-semibold">iPhone / iPad (Safari)</p>
+            <ol className="mt-1 list-decimal space-y-1 pl-5 text-muted-foreground">
+              <li>Abrí la agenda en Safari.</li>
+              <li>Tocá Compartir (el cuadrado con la flecha hacia arriba).</li>
+              <li>Elegí “Agregar a pantalla de inicio” y tocá “Agregar”.</li>
+              <li>Abrí Mi Agenda desde el ícono nuevo para recibir avisos.</li>
+            </ol>
+          </div>
+        )}
+        {(android || !ios) && (
+          <div>
+            <p className="font-semibold">Android (Chrome)</p>
+            <ol className="mt-1 list-decimal space-y-1 pl-5 text-muted-foreground">
+              <li>Abrí la agenda en Chrome.</li>
+              <li>Tocá el menú ⋮ arriba a la derecha.</li>
+              <li>Elegí “Instalar app” o “Agregar a la pantalla principal”.</li>
+            </ol>
+          </div>
+        )}
+        {!ios && !android && (
+          <div>
+            <p className="font-semibold">Computadora (Chrome / Edge)</p>
+            <p className="text-muted-foreground">
+              Tocá el ícono de instalar a la derecha de la barra de direcciones.
+            </p>
+          </div>
+        )}
+      </div>
+    </Modal>
+  );
+}
+
+/** Botón "Instalar app": usa el diálogo nativo si existe; si no, muestra los pasos. Se oculta si ya está instalada. */
+export function InstallAppButton({
+  className,
+  variant = "pill",
+}: {
+  className?: string;
+  variant?: "pill" | "primary" | "outline";
+}) {
+  const { ready, installed } = useInstallState();
+  const [help, setHelp] = useState(false);
+  if (!ready || installed) return null;
+  const onClick = async () => {
+    const r = await promptInstall();
+    if (r === false) setHelp(true);
+  };
+  return (
+    <>
+      <button
+        type="button"
+        onClick={onClick}
+        className={cn(
+          "inline-flex shrink-0 items-center justify-center gap-2 rounded-2xl font-semibold",
+          variant === "pill" &&
+            "gradient-primary h-11 px-3 text-sm text-primary-foreground glow-ring",
+          variant === "primary" &&
+            "gradient-primary min-h-12 w-full px-4 text-sm text-primary-foreground glow-ring",
+          variant === "outline" &&
+            "min-h-12 w-full border border-border bg-secondary/40 px-4 text-sm hover:bg-secondary",
+          className,
+        )}
+      >
+        <Download className="h-4 w-4" />
+        {variant === "pill" ? (
+          <>
+            <span className="sm:hidden">Instalar</span>
+            <span className="hidden sm:inline">Instalar app</span>
+          </>
+        ) : (
+          "Instalar app"
+        )}
+      </button>
+      <InstallHelp open={help} onOpenChange={setHelp} />
+    </>
+  );
+}
+
+/** Aviso destacado para instalar la app (se puede cerrar hasta la próxima vez que se abra). */
+export function InstallBanner() {
+  const { ready, installed } = useInstallState();
+  const [hidden, setHidden] = useState(() => {
+    try {
+      return (
+        typeof window !== "undefined" && sessionStorage.getItem("miagenda_install_hidden") === "1"
+      );
+    } catch {
+      return false;
+    }
+  });
+  if (!ready || installed || hidden) return null;
+  return (
+    <div
+      role="region"
+      aria-label="Instalar la app"
+      className="card-premium mb-4 flex flex-wrap items-center gap-3 rounded-3xl p-4"
+    >
+      <img src="/logo-mark.png" alt="" className="h-12 w-12 rounded-2xl object-cover" />
+      <div className="min-w-0 flex-1">
+        <p className="font-display font-semibold">Instalá Mi Agenda en este dispositivo</p>
+        <p className="text-xs text-muted-foreground">
+          Se abre como una app, con su ícono, y recibís los avisos aunque esté cerrada.
+        </p>
+      </div>
+      <InstallAppButton />
+      <button
+        type="button"
+        onClick={() => {
+          setHidden(true);
+          try {
+            sessionStorage.setItem("miagenda_install_hidden", "1");
+          } catch {
+            /* sin almacenamiento: se oculta solo en esta vista */
+          }
+        }}
+        className="grid h-9 w-9 place-items-center rounded-xl text-muted-foreground hover:bg-secondary"
+        aria-label="Ocultar aviso de instalación"
+      >
+        <X className="h-4 w-4" />
+      </button>
+    </div>
   );
 }

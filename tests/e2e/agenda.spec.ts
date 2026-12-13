@@ -439,7 +439,16 @@ test("celular: navegación inferior, menú y sin desbordes horizontales", async 
     );
     expect(overflow, `desborde en ${path}`).toBeLessThanOrEqual(0);
   }
+  // Instalar la app: aviso destacado y botón siempre visible para la persona invitada
   await p2.goto("/dashboard");
+  await expect(p2.getByRole("region", { name: "Instalar la app" })).toBeVisible();
+  await p2
+    .getByRole("button", { name: /Instalar/ })
+    .first()
+    .click();
+  await expect(p2.getByRole("dialog", { name: "Instalar Mi Agenda" })).toBeVisible();
+  await expect(p2.getByText("Android (Chrome)")).toBeVisible();
+  await p2.keyboard.press("Escape");
   await p2.getByRole("button", { name: "Abrir menú" }).click();
   await p2.getByRole("link", { name: "Hábitos y salud" }).click();
   await p2.waitForURL("**/habitos");

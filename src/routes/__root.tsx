@@ -109,7 +109,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: "https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Manrope:wght@400;500;600;700&display=swap",
       },
     ],
-    scripts: [{ children: themeBootScript }],
+    scripts: [
+      { children: themeBootScript },
+      // Captura el aviso de instalación de la PWA apenas lo dispara el navegador (antes de que React cargue)
+      {
+        children:
+          "window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__miagendaInstall=e;window.dispatchEvent(new Event('miagenda:installable'));});window.addEventListener('appinstalled',function(){window.__miagendaInstall=null;window.dispatchEvent(new Event('miagenda:installable'));});",
+      },
+    ],
   }),
   shellComponent: RootShell,
   component: RootComponent,

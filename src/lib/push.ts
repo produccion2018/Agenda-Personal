@@ -130,3 +130,44 @@ export function applyServiceWorkerUpdate(waiting: ServiceWorker) {
   });
   waiting.postMessage({ type: "SKIP_WAITING" });
 }
+
+// ───────────── Instalación de la PWA ─────────────
+
+type InstallPromptEvent = Event & {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+};
+
+declare global {
+  interface Window {
+    __miagendaInstall?: InstallPromptEvent | null;
+  }
+}
+
+export const INSTALLABLE_EVENT = "miagenda:installable";
+
+/** Navegador interno de WhatsApp, Instagram, Facebook, etc.: no permiten instalar apps. */
+export function isInAppBrowser() {
+  if (typeof navigator === "undefined") return false;
+  const ua = navigator.userAgent;
+  return /FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Line\/|MicroMessenger|; wv\)|GSA\//i.test(ua);
+}
+
+export function isAndroid() {
+  return typeof navigator !== "undefined" && /android/i.test(navigator.userAgent);
+}
+
+export function getInstallPrompt() {
+  return typeof window === "undefined" ? null : (window.__miagendaInstall ?? null);
+}
+
+/** Muestra el diálogo nativo de instalación si el navegador lo ofreció. Devuelve false si no hay. */
+export async function promptInstall() {
+  const ev = getInstallPrompt();
+  if (!ev) return false;
+  await ev.prompt();
+  const choice = await ev.userChoice.catch(() => ({ outcome: "dismissed" as const }));
+  window.__miagendaInstall = null;
+  window.dispatchEvent(new Event(INSTALLABLE_EVENT));
+  return choice.outcome === "accepted" ? true : "dismissed";
+}

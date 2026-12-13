@@ -7,6 +7,7 @@ import { MobileNav, Sidebar } from "@/components/Sidebar";
 import { TopBar } from "@/components/app/TopBar";
 import { AlarmOverlay } from "@/components/AlarmOverlay";
 import { NotificationsPrompt, notifyFeedback } from "@/components/InboxPanel";
+import { InstallBanner } from "@/components/app/kit";
 import { useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Lock, LogOut } from "lucide-react";
 import { logout } from "@/functions/auth";
@@ -99,6 +100,7 @@ function AppLayout() {
             </p>
           </div>
         )}
+        <InstallBanner />
         <NotificationsPrompt />
         <Outlet />
       </main>

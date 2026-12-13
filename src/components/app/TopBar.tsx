@@ -16,6 +16,7 @@ import { searchAll, updatePreferences } from "@/functions/settings";
 import { qk, useMe } from "@/lib/api";
 import { applyTheme, resolveTheme } from "@/lib/theme";
 import { NotificationBell } from "@/components/InboxPanel";
+import { InstallAppButton } from "@/components/app/kit";
 import { cn } from "@/lib/utils";
 
 /** Barra superior común a todas las pantallas: búsqueda global y campanita. */
@@ -202,6 +203,7 @@ export function TopBar() {
           <Search className="h-5 w-5" />
         </button>
       )}
+      {!mobileSearch && <InstallAppButton />}
       {!mobileSearch && <ThemeToggle />}
       <NotificationBell />
     </div>

@@ -66,6 +66,8 @@ import {
   SegmentedTabs,
   Spinner,
   Toggle,
+  InstallAppButton,
+  useInstallState,
 } from "@/components/app/kit";
 import { SoundPreview } from "@/components/LifeReminders";
 
@@ -1097,26 +1099,8 @@ function UsersTab() {
   );
 }
 
-type BIPEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
-
 function InstallTab() {
-  const [deferred, setDeferred] = useState<BIPEvent | null>(null);
-  const [installed, setInstalled] = useState(false);
-  useEffect(() => {
-    setInstalled(isStandalone());
-    const onPrompt = (e: Event) => {
-      e.preventDefault();
-      setDeferred(e as BIPEvent);
-    };
-    const onInstalled = () => setInstalled(true);
-    window.addEventListener("beforeinstallprompt", onPrompt);
-    window.addEventListener("appinstalled", onInstalled);
-    return () => {
-      window.removeEventListener("beforeinstallprompt", onPrompt);
-      window.removeEventListener("appinstalled", onInstalled);
-    };
-  }, []);
-
+  const { installed } = useInstallState();
   return (
     <div className="grid gap-6 xl:grid-cols-2">
       <Panel
@@ -1125,19 +1109,8 @@ function InstallTab() {
       >
         {installed ? (
           <p className="text-sm text-success">La app ya está instalada en este dispositivo.</p>
-        ) : deferred ? (
-          <Button
-            onClick={async () => {
-              await deferred.prompt();
-              setDeferred(null);
-            }}
-          >
-            <Download className="h-4 w-4" /> Instalar ahora
-          </Button>
         ) : (
-          <p className="text-sm text-muted-foreground">
-            Si tu navegador no muestra el botón, seguí los pasos de la derecha.
-          </p>
+          <InstallAppButton variant="primary" />
         )}
       </Panel>
       <Panel title="Paso a paso">

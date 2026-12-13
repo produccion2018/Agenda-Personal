@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { login } from "@/functions/auth";
 import { errorMessage, qk } from "@/lib/api";
+import { InstallAppButton } from "@/components/app/kit";
 
 /**
  * Pantallas de acceso (login, instalación, invitación y recuperación).
@@ -283,6 +284,12 @@ export function AuthView({ needsSetup }: { needsSetup: boolean }) {
           Acceso privado. Las cuentas nuevas se crean solo por invitación.
         </p>
       </form>
+      <div className="mt-4 border-t border-border pt-4">
+        <InstallAppButton
+          variant="primary"
+          className="bg-none border border-border bg-secondary/40 text-foreground shadow-none"
+        />
+      </div>
     </AuthShell>
   );
 }
