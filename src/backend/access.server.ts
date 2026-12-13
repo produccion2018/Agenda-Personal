@@ -27,11 +27,15 @@ export async function assertAccess(
   id: string,
   need: "view" | "edit" | "owner",
 ): Promise<Access> {
+  // El dueño y quien consulta tienen que estar en el mismo espacio (aislamiento entre clientes)
   const row = await queryOne<{ owner_id: string; permission: "edit" | "view" | null }>(
     `SELECT t.owner_id,
             (SELECT s.permission FROM shared_items s
               WHERE s.item_type = $3 AND s.item_id = t.id AND s.shared_with_id = $2) AS permission
-       FROM ${TABLE[type]} t WHERE t.id = $1`,
+       FROM ${TABLE[type]} t
+       JOIN users o ON o.id = t.owner_id
+       JOIN users me ON me.id = $2 AND me.workspace_id = o.workspace_id
+      WHERE t.id = $1`,
     [id, userId, type],
   );
   const notFound = new Error("No se encontró el elemento o no tenés permiso.");
@@ -57,7 +61,9 @@ export function shareColumns(type: ShareableType, userParam: string, alias = "t"
     (SELECT s.permission FROM shared_items s
       WHERE s.item_type = '${type}' AND s.item_id = ${alias}.id AND s.shared_with_id = ${userParam}) AS my_permission,
     (SELECT s.permission FROM shared_items s
-      WHERE s.item_type = '${type}' AND s.item_id = ${alias}.id AND s.owner_id = ${userParam} LIMIT 1) AS shared_out`;
+      WHERE s.item_type = '${type}' AND s.item_id = ${alias}.id AND s.owner_id = ${userParam} LIMIT 1) AS shared_out,
+    (SELECT array_agg(s.shared_with_id) FROM shared_items s
+      WHERE s.item_type = '${type}' AND s.item_id = ${alias}.id AND s.owner_id = ${userParam}) AS shared_with`;
 }
 
 export type ShareFields = {
@@ -65,6 +71,7 @@ export type ShareFields = {
   owner_name: string;
   my_permission: "view" | "edit" | null;
   shared_out: "view" | "edit" | null;
+  shared_with: string[] | null;
 };
 
 /** Ids de usuarios que deben enterarse de un elemento (dueño + compartidos). */
@@ -86,4 +93,25 @@ export async function userTimezone(userId: string) {
     [userId],
   );
   return row?.timezone ?? "America/Argentina/Buenos_Aires";
+}
+
+/**
+ * Control de concurrencia optimista: si el elemento cambió desde que el usuario lo abrió
+ * (por ejemplo, desde el otro celular), no se sobrescribe y se avisa.
+ */
+export async function assertNotStale(
+  type: ShareableType,
+  id: string,
+  expectedUpdatedAt: string | null | undefined,
+) {
+  if (!expectedUpdatedAt) return;
+  const row = await queryOne<{ stale: boolean }>(
+    `SELECT date_trunc('milliseconds', updated_at) > $2::timestamptz AS stale FROM ${TABLE[type]} WHERE id = $1`,
+    [id, expectedUpdatedAt],
+  );
+  if (row?.stale) {
+    throw new Error(
+      "Este elemento se modificó en otro dispositivo. Cerrá y volvé a abrirlo para ver la última versión.",
+    );
+  }
 }

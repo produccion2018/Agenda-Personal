@@ -24,6 +24,7 @@ import {
   adminResetLink,
   createInvitation,
   listInvitations,
+  updateMember,
   revokeInvitation,
 } from "@/functions/auth";
 import {
@@ -112,7 +113,7 @@ function SettingsPage() {
     { value: "notificaciones", label: "Notificaciones" },
     { value: "categorias", label: "Categorías" },
     { value: "privacidad", label: "Privacidad" },
-    ...(me.user.role === "admin" ? [{ value: "usuarios" as Tab, label: "Usuarios" }] : []),
+    ...(me.user.role === "admin" ? [{ value: "usuarios" as Tab, label: "Mi espacio" }] : []),
     { value: "instalar", label: "Instalar app" },
   ];
 
@@ -846,16 +847,19 @@ function UsersTab() {
     queryKey: qk.invitations,
     queryFn: () => listInvitations(),
   });
-  const [form, setForm] = useState({ email: "", name: "" });
+  const [form, setForm] = useState({ email: "", name: "", role: "member" as "admin" | "member" });
   const [link, setLink] = useState<{ url: string; label: string } | null>(null);
   const invite = useAction(
-    () => createInvitation({ data: { email: form.email, name: form.name || undefined } }),
+    () =>
+      createInvitation({
+        data: { email: form.email, name: form.name || undefined, role: form.role },
+      }),
     {
       invalidate: [qk.invitations],
       success: (r) => (r.emailed ? "Invitación enviada por correo" : "Invitación creada"),
       onSuccess: (r) => {
         setLink({ url: r.link, label: "Enlace de invitación (vence en 7 días)" });
-        setForm({ email: "", name: "" });
+        setForm({ email: "", name: "", role: "member" });
       },
     },
   );
@@ -863,6 +867,11 @@ function UsersTab() {
     invalidate: [qk.invitations],
     success: "Invitación revocada",
   });
+  const member = useAction(
+    (v: { userId: string; role?: "admin" | "member"; active?: boolean }) =>
+      updateMember({ data: v }),
+    { invalidate: [qk.invitations, qk.me], success: "Cambios guardados" },
+  );
   const reset = useAction((userId: string) => adminResetLink({ data: { userId } }), {
     onSuccess: (r) =>
       setLink({ url: r.link, label: "Enlace para restablecer la contraseña (vence en 1 hora)" }),
@@ -878,14 +887,21 @@ function UsersTab() {
   };
 
   if (isLoading || !data) return <Spinner />;
-  const full = data.users.length >= data.maxUsers;
+  const activeUsers = data.users.filter((u) => u.is_active).length;
+  const full = activeUsers + data.pendingInvites >= data.maxUsers;
 
   return (
     <div className="grid gap-6 xl:grid-cols-2">
-      <Panel title="Cuentas" subtitle={`${data.users.length} de ${data.maxUsers} usuarios`}>
+      <Panel
+        title={me?.workspace.name ?? "Mi espacio"}
+        subtitle={`${activeUsers} de ${data.maxUsers} usuarios · hasta ${data.maxDevices} dispositivos por persona${me?.workspace.plan_name ? ` · plan ${me.workspace.plan_name}` : ""}`}
+      >
         <ul className="space-y-2">
           {data.users.map((u) => (
-            <li key={u.id} className="glass flex items-center gap-3 rounded-2xl px-4 py-3 text-sm">
+            <li
+              key={u.id}
+              className="glass flex flex-wrap items-center gap-2 rounded-2xl px-4 py-3 text-sm"
+            >
               <div className="min-w-0 flex-1">
                 <p className="font-medium">
                   {u.name}{" "}
@@ -895,9 +911,33 @@ function UsersTab() {
                 </p>
                 <p className="break-words text-xs text-muted-foreground">
                   {u.email} · {u.role === "admin" ? "Administrador" : "Miembro"}
+                  {u.invited_by_name ? ` · invitado por ${u.invited_by_name}` : ""}
+                  {!u.is_active ? " · sin acceso" : ""}
                 </p>
               </div>
               {u.id !== me?.user.id && (
+                <>
+                  <select
+                    className="field w-auto py-1.5 text-xs"
+                    value={u.role}
+                    aria-label={`Rol de ${u.name}`}
+                    onChange={(e) =>
+                      member.mutate({ userId: u.id, role: e.target.value as "admin" | "member" })
+                    }
+                  >
+                    <option value="member">Miembro</option>
+                    <option value="admin">Administrador</option>
+                  </select>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => member.mutate({ userId: u.id, active: !u.is_active })}
+                  >
+                    {u.is_active ? "Quitar acceso" : "Devolver acceso"}
+                  </Button>
+                </>
+              )}
+              {u.id !== me?.user.id && u.is_active && (
                 <Button
                   size="sm"
                   variant="outline"
@@ -965,11 +1005,13 @@ function UsersTab() {
       </Panel>
       <Panel
         title="Invitar"
-        subtitle="No hay registro público: solo se crean cuentas por invitación."
+        subtitle="No hay registro público: solo se crean cuentas por invitación. Cada persona tiene sus datos privados y solo ve lo que le compartan."
       >
         {full ? (
           <p className="text-sm text-muted-foreground">
-            Ya están las {data.maxUsers} cuentas creadas.
+            El espacio llegó al límite de {data.maxUsers} usuarios de su plan (contando invitaciones
+            pendientes). Para sumar más personas, pedile al administrador de la plataforma que
+            amplíe el plan.
           </p>
         ) : (
           <form
@@ -994,6 +1036,19 @@ function UsersTab() {
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
               />
+            </Field>
+            <Field
+              label="Rol"
+              hint="Los administradores pueden invitar y gestionar a las personas del espacio."
+            >
+              <select
+                className="field"
+                value={form.role}
+                onChange={(e) => setForm({ ...form, role: e.target.value as "admin" | "member" })}
+              >
+                <option value="member">Miembro</option>
+                <option value="admin">Administrador</option>
+              </select>
             </Field>
             <Button type="submit" loading={invite.isPending}>
               <Send className="h-4 w-4" /> Crear invitación

@@ -17,7 +17,12 @@ export const recurrence = z.enum([
 ]);
 export const weekdays = z.array(z.number().int().min(0).max(6)).max(7);
 export const share = z
-  .object({ enabled: z.boolean(), permission: z.enum(["view", "edit"]) })
+  .object({
+    enabled: z.boolean(),
+    permission: z.enum(["view", "edit"]),
+    /** Con quiénes del espacio (vacío = todos los miembros) */
+    userIds: z.array(z.string().uuid()).max(500).optional(),
+  })
   .optional();
 export const text = (max: number) => z.string().trim().max(max);
 export const title = z.string().trim().min(1, "El título es obligatorio").max(200);

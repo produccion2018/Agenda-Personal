@@ -97,7 +97,8 @@ export const listReminders = createServerFn({ method: "GET" }).handler(async () 
  */
 export const getDueReminders = createServerFn({ method: "GET" }).handler(async () => {
   const me = await requireUser();
-  dispatchDuePush().catch((err) => console.error("dispatchDuePush", err));
+  // Refuerzo del cron: si pasaron 30 s desde el último despacho en esta instancia, enviar pendientes
+  await dispatchDuePush("app").catch((err) => console.error("dispatchDuePush", err));
   return query<Reminder>(
     `${REMINDER_SELECT}
       WHERE (r.owner_id = $1 OR ${sharedWithClause("reminder", "$1", "r")})

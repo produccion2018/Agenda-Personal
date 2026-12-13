@@ -319,6 +319,7 @@ export function ReminderEditor({
       share: {
         enabled: reminder ? Boolean(reminder.shared_out) : (me?.prefs.share_by_default ?? false),
         permission: (reminder?.shared_out as "view" | "edit") ?? "edit",
+        userIds: reminder?.shared_with ?? undefined,
       },
     };
   };

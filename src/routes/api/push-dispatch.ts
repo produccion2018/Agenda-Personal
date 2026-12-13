@@ -3,25 +3,38 @@ import { timingSafeEqual } from "node:crypto";
 import { dispatchDuePush } from "@/backend/reminders.server";
 
 /**
- * Envío manual/externo de push pendientes. Opcional: protegido con PUSH_DISPATCH_SECRET.
- * La app NO depende de esto: los envíos también se disparan cuando un dispositivo consulta al servidor.
+ * Despachador de notificaciones push, invocado por el servicio programado de Vercel
+ * (vercel.json → "schedules") o por un cron externo.
+ *
+ * Seguridad: exige "Authorization: Bearer <CRON_SECRET>" (o PUSH_DISPATCH_SECRET).
+ * Sin secreto configurado, el endpoint queda deshabilitado.
  */
+function authorized(request: Request) {
+  const given = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
+  if (!given) return false;
+  for (const secret of [process.env.CRON_SECRET, process.env.PUSH_DISPATCH_SECRET]) {
+    if (!secret || secret.length < 16 || secret.length !== given.length) continue;
+    if (timingSafeEqual(Buffer.from(given), Buffer.from(secret))) return true;
+  }
+  return false;
+}
+
+async function handle(request: Request) {
+  if (!authorized(request)) return new Response("No autorizado", { status: 401 });
+  try {
+    const result = await dispatchDuePush("cron");
+    return Response.json({ ok: true, ...result });
+  } catch (err) {
+    console.error("push-dispatch", err);
+    return Response.json({ ok: false, error: "Error interno del despachador" }, { status: 500 });
+  }
+}
+
 export const Route = createFileRoute("/api/push-dispatch")({
   server: {
     handlers: {
-      POST: async ({ request }) => {
-        const secret = process.env.PUSH_DISPATCH_SECRET;
-        const given = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
-        if (
-          !secret ||
-          given.length !== secret.length ||
-          !timingSafeEqual(Buffer.from(given), Buffer.from(secret))
-        ) {
-          return new Response("No autorizado", { status: 401 });
-        }
-        const sent = await dispatchDuePush(true);
-        return Response.json({ sent });
-      },
+      GET: ({ request }) => handle(request),
+      POST: ({ request }) => handle(request),
     },
   },
 });

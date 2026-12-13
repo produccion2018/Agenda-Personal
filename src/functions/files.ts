@@ -16,6 +16,22 @@ const MIME = {
   avatar: /^image\/(jpeg|png|webp)$/,
 };
 
+/** Verifica la firma binaria real del archivo (no alcanza con el tipo MIME que declara el navegador). */
+export function sniffKind(buf: Buffer): "image" | "audio" | null {
+  const ascii = (start: number, len: number) => buf.subarray(start, start + len).toString("latin1");
+  if (buf.length < 12) return null;
+  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return "image"; // JPEG
+  if (ascii(0, 8) === "\x89PNG\r\n\x1a\n") return "image"; // PNG
+  if (ascii(0, 4) === "RIFF" && ascii(8, 4) === "WEBP") return "image"; // WebP
+  if (buf[0] === 0x1a && buf[1] === 0x45 && buf[2] === 0xdf && buf[3] === 0xa3) return "audio"; // WebM/Matroska
+  if (ascii(0, 4) === "OggS") return "audio"; // Ogg
+  if (ascii(4, 4) === "ftyp") return "audio"; // MP4 / M4A
+  if (ascii(0, 3) === "ID3") return "audio"; // MP3 con etiqueta
+  if (buf[0] === 0xff && (buf[1]! & 0xe0) === 0xe0) return "audio"; // MP3 / AAC (frame sync)
+  if (ascii(0, 4) === "RIFF" && ascii(8, 4) === "WAVE") return "audio"; // WAV
+  return null;
+}
+
 export const uploadFile = createServerFn({ method: "POST" })
   .validator(
     z.object({
@@ -39,6 +55,10 @@ export const uploadFile = createServerFn({ method: "POST" })
       throw new Error(
         `El archivo supera el máximo permitido (${Math.round((LIMITS[data.kind] / 1_000_000) * 10) / 10} MB).`,
       );
+    }
+    const sniffed = sniffKind(buffer);
+    if (sniffed !== (data.kind === "avatar" ? "image" : "audio")) {
+      throw new Error("El contenido del archivo no coincide con un formato permitido.");
     }
     if (data.kind === "audio") {
       if (!data.noteId) throw new Error("Falta la nota asociada.");
@@ -86,8 +106,6 @@ export const uploadFile = createServerFn({ method: "POST" })
         ]);
       }
     }
-    if (data.kind === "audio")
-      await query(`UPDATE notes SET updated_at = now() WHERE id = $1`, [data.noteId]);
     return { id };
   });
 

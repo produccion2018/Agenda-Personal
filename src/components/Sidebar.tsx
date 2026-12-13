@@ -6,6 +6,7 @@ import {
   CalendarDays,
   CheckCircle2,
   Heart,
+  HeartPulse,
   LayoutDashboard,
   ListChecks,
   LogOut,
@@ -13,6 +14,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
+  ShieldCheck,
   StickyNote,
   X,
 } from "lucide-react";
@@ -43,6 +45,7 @@ export const NAV_GROUPS = [
     label: "Personal",
     items: [
       { to: "/habitos", label: "Hábitos y salud", icon: Heart },
+      { to: "/salud", label: "Mediciones de salud", icon: HeartPulse },
       { to: "/notas", label: "Notas", icon: StickyNote },
     ],
   },
@@ -130,6 +133,7 @@ function NavLink({
 }
 
 function NavContent({ open, onNavigate }: { open: boolean; onNavigate?: () => void }) {
+  const { data: me } = useMe();
   return (
     <nav className="space-y-5" aria-label="Principal">
       {NAV_GROUPS.map((g) => (
@@ -145,6 +149,15 @@ function NavContent({ open, onNavigate }: { open: boolean; onNavigate?: () => vo
         </div>
       ))}
       <div className="space-y-1">
+        {me?.user.is_superadmin && (
+          <NavLink
+            to="/admin"
+            label="Plataforma"
+            icon={ShieldCheck}
+            open={open}
+            onClick={onNavigate}
+          />
+        )}
         <NavLink
           to="/configuracion"
           label="Configuración"

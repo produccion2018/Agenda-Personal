@@ -1,6 +1,7 @@
 import { query, queryOne } from "./db.server";
 import { audience, userTimezone } from "./access.server";
-import { notifyUser, pushConfigured, sendPushToUser } from "./push.server";
+import { notifyUser, pushConfigured, sendPushToDevice } from "./push.server";
+import { EFFECTIVE_STATUS_SQL } from "./auth.server";
 import { addDays, partsInTz, zonedToUtc } from "@/lib/dates";
 import { nextDate, occursOn } from "@/lib/recurrence";
 
@@ -358,52 +359,200 @@ export async function registerFire(reminderId: string) {
   return true;
 }
 
-let lastDispatch = 0;
+let lastAppDispatch = 0;
+
+const MAX_ATTEMPTS = 5;
+/** Espera antes de cada reintento (minutos): 1, 2, 5, 15. */
+const BACKOFF_MIN = [1, 2, 5, 15];
+/** Ventana máxima de atraso: si un aviso venció hace más de 6 h ya no se envía. */
+const LATE_WINDOW = "6 hours";
+
+export type DispatchResult = {
+  enqueued: number;
+  sent: number;
+  retried: number;
+  failed: number;
+  skipped: number;
+};
 
 /**
- * Envía push de los recordatorios vencidos que todavía no se enviaron.
- * No usa cron: se ejecuta de forma oportunista cada vez que alguno de los dispositivos
- * con la app abierta consulta al servidor (como máximo cada 30 s por instancia),
- * y también puede invocarse en /api/push/dispatch.
+ * Despachador de Web Push.
+ *
+ * 1. Encola una entrega por (recordatorio, ocurrencia, dispositivo) para cada aviso vencido
+ *    — clave única: nunca se encola dos veces lo mismo.
+ * 2. Reclama un lote con FOR UPDATE SKIP LOCKED y lo marca "sending" con un bloqueo temporal:
+ *    dos ejecuciones simultáneas (cron + app abierta) nunca toman la misma entrega.
+ * 3. Envía y recién entonces marca "sent". Si falla, programa un reintento con espera creciente
+ *    (máximo 5 intentos). Las suscripciones vencidas (404/410) se eliminan.
+ * 4. Registra el resultado en dispatch_runs y en el historial del recordatorio.
+ *
+ * Se ejecuta por el cron de Vercel (/api/push-dispatch) y también, como refuerzo,
+ * cuando algún dispositivo con la app abierta consulta al servidor.
  */
-export async function dispatchDuePush(force = false) {
-  if (!force && Date.now() - lastDispatch < 30_000) return 0;
-  lastDispatch = Date.now();
-  if (!pushConfigured()) return 0;
-  const due = await query<{
-    id: string;
-    owner_id: string;
-    title: string;
-    notes: string | null;
-    eff: string;
-    is_alarm: boolean;
-    vibrate: boolean;
-  }>(
-    `UPDATE reminders SET pushed_for = coalesce(snoozed_until, remind_at)
-      WHERE status = 'active'
-        AND coalesce(snoozed_until, remind_at) <= now()
-        AND coalesce(snoozed_until, remind_at) > now() - interval '3 hours'
-        AND pushed_for IS DISTINCT FROM coalesce(snoozed_until, remind_at)
-      RETURNING id, owner_id, title, notes, coalesce(snoozed_until, remind_at) AS eff, is_alarm, vibrate`,
-  );
-  let sent = 0;
-  for (const r of due) {
-    await registerFire(r.id);
-    for (const uid of await audience("reminder", r.id, r.owner_id)) {
-      sent += await sendPushToUser(uid, {
-        title: r.title,
-        body: r.notes ?? "Recordatorio",
-        url: "/recordatorios",
-        tag: `rem-${r.id}`,
-        reminderId: r.id,
-        requireInteraction: true,
-        vibrate: r.vibrate,
-      });
-    }
-    await query(
-      `INSERT INTO reminder_history (reminder_id, owner_id, title, action, occurrence) VALUES ($1, $2, $3, 'pushed', $4)`,
-      [r.id, r.owner_id, r.title, r.eff],
-    );
+export async function dispatchDuePush(
+  source: "cron" | "app" | "manual" | "test" = "manual",
+): Promise<DispatchResult> {
+  const result: DispatchResult = { enqueued: 0, sent: 0, retried: 0, failed: 0, skipped: 0 };
+  if (source === "app") {
+    if (Date.now() - lastAppDispatch < 30_000) return result;
+    lastAppDispatch = Date.now();
   }
-  return sent;
+  const run = await queryOne<{ id: number }>(
+    `INSERT INTO dispatch_runs (source) VALUES ($1) RETURNING id`,
+    [source],
+  );
+  try {
+    // Avisos vencidos: registrar el disparo (campanita + historial) una sola vez por ocurrencia
+    const due = await query<{ id: string }>(
+      `SELECT id FROM reminders
+        WHERE status = 'active'
+          AND coalesce(snoozed_until, remind_at) <= now()
+          AND coalesce(snoozed_until, remind_at) > now() - interval '${LATE_WINDOW}'
+          AND last_fired_for IS DISTINCT FROM coalesce(snoozed_until, remind_at)`,
+    );
+    for (const r of due) await registerFire(r.id);
+
+    if (!pushConfigured()) return result;
+
+    // 1. Encolar (idempotente)
+    const enq = await query<{ id: number }>(
+      `INSERT INTO push_deliveries (reminder_id, occurrence, device_id, device_endpoint, user_id)
+       SELECT r.id, coalesce(r.snoozed_until, r.remind_at), d.id, d.endpoint, d.user_id
+         FROM reminders r
+         JOIN LATERAL (
+           SELECT r.owner_id AS user_id
+           UNION
+           SELECT s.shared_with_id FROM shared_items s WHERE s.item_type = 'reminder' AND s.item_id = r.id
+         ) aud ON true
+         JOIN notification_devices d ON d.user_id = aud.user_id
+         JOIN notification_preferences np ON np.user_id = d.user_id AND np.push
+         -- Solo cuentas activas de espacios habilitados (suspendidos, dados de baja o vencidos no reciben avisos)
+         JOIN users au ON au.id = d.user_id AND au.is_active
+         JOIN workspaces aw ON aw.id = au.workspace_id AND (au.is_superadmin OR (${EFFECTIVE_STATUS_SQL("aw")}) NOT IN ('suspended', 'cancelled', 'expired'))
+        WHERE r.status = 'active'
+          AND coalesce(r.snoozed_until, r.remind_at) <= now()
+          AND coalesce(r.snoozed_until, r.remind_at) > now() - interval '${LATE_WINDOW}'
+       ON CONFLICT (reminder_id, occurrence, device_endpoint) DO NOTHING
+       RETURNING id`,
+    );
+    result.enqueued = enq.length;
+
+    // 2. Reclamar un lote (control de concurrencia)
+    const batch = await query<{
+      id: number;
+      reminder_id: string;
+      occurrence: string;
+      device_id: string | null;
+      device_endpoint: string;
+      attempts: number;
+    }>(
+      `UPDATE push_deliveries SET status = 'sending', locked_until = now() + interval '2 minutes',
+              attempts = attempts + 1, updated_at = now()
+        WHERE id IN (
+          SELECT id FROM push_deliveries
+           WHERE (status IN ('pending', 'retry') AND next_attempt_at <= now())
+              OR (status = 'sending' AND locked_until < now())
+           ORDER BY id
+           LIMIT 100
+           FOR UPDATE SKIP LOCKED)
+        RETURNING id, reminder_id, occurrence, device_id, device_endpoint, attempts`,
+    );
+
+    // 3. Enviar
+    for (const item of batch) {
+      const info = await queryOne<{
+        title: string;
+        notes: string | null;
+        status: string;
+        eff: string;
+        vibrate: boolean;
+        endpoint: string | null;
+        p256dh: string | null;
+        auth: string | null;
+      }>(
+        `SELECT r.title, r.notes, r.status, coalesce(r.snoozed_until, r.remind_at) AS eff, r.vibrate,
+                d.endpoint, d.p256dh, d.auth
+           FROM reminders r LEFT JOIN notification_devices d ON d.id = $2
+          WHERE r.id = $1`,
+        [item.reminder_id, item.device_id],
+      );
+      // Ya atendido/pospuesto en otro dispositivo, o el dispositivo dejó de existir: no enviar
+      if (!info || info.status !== "active" || info.eff !== item.occurrence || !info.endpoint) {
+        await query(
+          `UPDATE push_deliveries SET status = 'skipped', locked_until = NULL, updated_at = now() WHERE id = $1`,
+          [item.id],
+        );
+        result.skipped++;
+        continue;
+      }
+      const res = await sendPushToDevice(
+        { endpoint: info.endpoint, p256dh: info.p256dh!, auth: info.auth! },
+        {
+          title: info.title,
+          body: info.notes ?? "Recordatorio",
+          url: "/recordatorios",
+          tag: `rem-${item.reminder_id}`,
+          reminderId: item.reminder_id,
+          requireInteraction: true,
+          vibrate: info.vibrate,
+        },
+      );
+      if (res.ok) {
+        await query(
+          `UPDATE push_deliveries SET status = 'sent', sent_at = now(), locked_until = NULL, last_error = NULL, updated_at = now()
+            WHERE id = $1`,
+          [item.id],
+        );
+        await query(`UPDATE notification_devices SET last_used_at = now() WHERE id = $1`, [
+          item.device_id,
+        ]);
+        result.sent++;
+      } else if (res.gone) {
+        await query(
+          `UPDATE push_deliveries SET status = 'gone', locked_until = NULL, last_error = $2, updated_at = now() WHERE id = $1`,
+          [item.id, res.error],
+        );
+        await query(`DELETE FROM notification_devices WHERE id = $1`, [item.device_id]);
+        result.failed++;
+      } else if (item.attempts >= MAX_ATTEMPTS) {
+        await query(
+          `UPDATE push_deliveries SET status = 'failed', locked_until = NULL, last_error = $2, updated_at = now() WHERE id = $1`,
+          [item.id, res.error],
+        );
+        result.failed++;
+      } else {
+        const wait = BACKOFF_MIN[Math.min(item.attempts - 1, BACKOFF_MIN.length - 1)];
+        await query(
+          `UPDATE push_deliveries SET status = 'retry', locked_until = NULL, last_error = $2,
+                  next_attempt_at = now() + make_interval(mins => $3), updated_at = now()
+            WHERE id = $1`,
+          [item.id, res.error, wait],
+        );
+        result.retried++;
+      }
+    }
+
+    // 4. Historial: una entrada "pushed" por ocurrencia entregada
+    await query(
+      `INSERT INTO reminder_history (reminder_id, owner_id, title, action, occurrence, details)
+       SELECT r.id, r.owner_id, r.title, 'pushed', pd.occurrence, count(*) || ' dispositivo(s)'
+         FROM push_deliveries pd JOIN reminders r ON r.id = pd.reminder_id
+        WHERE pd.status = 'sent' AND pd.sent_at > now() - interval '5 minutes'
+          AND NOT EXISTS (SELECT 1 FROM reminder_history h
+                           WHERE h.reminder_id = pd.reminder_id AND h.action = 'pushed' AND h.occurrence = pd.occurrence)
+        GROUP BY r.id, r.owner_id, r.title, pd.occurrence`,
+    );
+    return result;
+  } catch (err) {
+    await query(`UPDATE dispatch_runs SET error = $2 WHERE id = $1`, [
+      run?.id,
+      String((err as Error).message).slice(0, 500),
+    ]);
+    throw err;
+  } finally {
+    await query(
+      `UPDATE dispatch_runs SET finished_at = now(), enqueued = $2, sent = $3, retried = $4, failed = $5 WHERE id = $1`,
+      [run?.id, result.enqueued, result.sent, result.retried, result.failed],
+    ).catch(() => {});
+  }
 }

@@ -4,6 +4,7 @@ import { query, queryOne } from "@/backend/db.server";
 import { requireUser } from "@/backend/auth.server";
 import {
   assertAccess,
+  assertNotStale,
   removeShares,
   shareColumns,
   sharedWithClause,
@@ -44,6 +45,7 @@ export type CalendarEvent = ShareFields & {
   recurrence_days: number[];
   recurrence_until: string | null;
   alert_minutes: number | null;
+  updated_at: string;
 };
 
 const EVENT_SELECT = `
@@ -51,7 +53,7 @@ const EVENT_SELECT = `
          c.name AS category_name, c.color AS category_color,
          e.start_date, to_char(e.start_time, 'HH24:MI') AS start_time,
          e.end_date, to_char(e.end_time, 'HH24:MI') AS end_time, e.all_day, e.timezone,
-         e.recurrence, e.recurrence_interval, e.recurrence_days, e.recurrence_until, e.alert_minutes,
+         e.recurrence, e.recurrence_interval, e.recurrence_days, e.recurrence_until, e.alert_minutes, e.updated_at,
          ${shareColumns("event", "$1", "e")}
     FROM calendar_events e LEFT JOIN categories c ON c.id = e.category_id`;
 
@@ -94,6 +96,7 @@ const eventInput = z.object({
     .nullable()
     .optional(),
   share,
+  expected_updated_at: z.string().datetime().nullable().optional(),
 });
 
 export const saveEvent = createServerFn({ method: "POST" })
@@ -118,6 +121,7 @@ export const saveEvent = createServerFn({ method: "POST" })
     let tz = await userTimezone(me.id);
     if (data.id) {
       const access = await assertAccess(me.id, "event", data.id, "edit");
+      await assertNotStale("event", data.id, data.expected_updated_at);
       isOwner = access.isOwner;
       tz = await userTimezone(access.ownerId);
     }

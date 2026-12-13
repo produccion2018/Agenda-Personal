@@ -4,6 +4,7 @@ import { query, queryOne } from "@/backend/db.server";
 import { requireUser } from "@/backend/auth.server";
 import {
   assertAccess,
+  assertNotStale,
   removeShares,
   shareColumns,
   sharedWithClause,
@@ -64,6 +65,7 @@ const noteInput = z.object({
   favorite: z.boolean(),
   note_date: optDate,
   share,
+  expected_updated_at: z.string().datetime().nullable().optional(),
 });
 
 export const saveNote = createServerFn({ method: "POST" })
@@ -72,6 +74,7 @@ export const saveNote = createServerFn({ method: "POST" })
     const me = await requireUser();
     let isOwner = true;
     if (data.id) isOwner = (await assertAccess(me.id, "note", data.id, "edit")).isOwner;
+    if (data.id) await assertNotStale("note", data.id, data.expected_updated_at);
     let categoryId: string | null = null;
     if (isOwner && data.category_id) {
       const ok = await queryOne(`SELECT 1 FROM categories WHERE id = $1 AND owner_id = $2`, [

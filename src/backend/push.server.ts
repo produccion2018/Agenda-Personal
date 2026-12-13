@@ -30,6 +30,42 @@ export type PushPayload = {
   vibrate?: boolean;
 };
 
+type Sender = typeof sendNotification;
+let sender: Sender = sendNotification;
+
+/** Solo para pruebas: reemplaza el cliente Web Push por uno simulado. */
+export function __setPushSenderForTests(fn: Sender | null) {
+  sender = fn ?? sendNotification;
+  configured = fn ? true : undefined;
+}
+
+export type DeviceResult =
+  { ok: true } | { ok: false; gone: boolean; error: string; status?: number };
+
+/** Envía un push a un dispositivo y clasifica el resultado (entregado, suscripción vencida o error temporal). */
+export async function sendPushToDevice(
+  device: { endpoint: string; p256dh: string; auth: string },
+  payload: PushPayload,
+): Promise<DeviceResult> {
+  if (!pushConfigured()) return { ok: false, gone: false, error: "VAPID no configurado" };
+  try {
+    await sender(
+      { endpoint: device.endpoint, keys: { p256dh: device.p256dh, auth: device.auth } },
+      JSON.stringify(payload),
+      { TTL: 60 * 60, urgency: "high", timeout: 10_000 },
+    );
+    return { ok: true };
+  } catch (err) {
+    const status = (err as { statusCode?: number }).statusCode;
+    return {
+      ok: false,
+      gone: status === 404 || status === 410,
+      status,
+      error: `${status ?? "sin respuesta"}: ${(err as Error).message ?? String(err)}`.slice(0, 500),
+    };
+  }
+}
+
 export async function sendPushToUser(userId: string, payload: PushPayload) {
   if (!pushConfigured()) return 0;
   const devices = await query<{ id: string; endpoint: string; p256dh: string; auth: string }>(
@@ -42,22 +78,15 @@ export async function sendPushToUser(userId: string, payload: PushPayload) {
   let sent = 0;
   await Promise.all(
     devices.map(async (d) => {
-      try {
-        await sendNotification(
-          { endpoint: d.endpoint, keys: { p256dh: d.p256dh, auth: d.auth } },
-          JSON.stringify(payload),
-          { TTL: 60 * 60, urgency: "high" },
-        );
+      const r = await sendPushToDevice(d, payload);
+      if (r.ok) {
         sent++;
         await query(`UPDATE notification_devices SET last_used_at = now() WHERE id = $1`, [d.id]);
-      } catch (err) {
-        const status = (err as { statusCode?: number }).statusCode;
-        if (status === 404 || status === 410) {
-          // Suscripción vencida o eliminada por el navegador
-          await query(`DELETE FROM notification_devices WHERE id = $1`, [d.id]);
-        } else {
-          console.error("Error enviando push", status, (err as Error).message);
-        }
+      } else if (r.gone) {
+        // Suscripción vencida o eliminada por el navegador
+        await query(`DELETE FROM notification_devices WHERE id = $1`, [d.id]);
+      } else {
+        console.error("Error enviando push", r.error);
       }
     }),
   );

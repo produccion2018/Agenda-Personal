@@ -255,6 +255,7 @@ export function NoteEditor({
     share: {
       enabled: note ? Boolean(note.shared_out) : (me?.prefs.share_by_default ?? false),
       permission: (note?.shared_out as "view" | "edit") ?? "edit",
+      userIds: note?.shared_with ?? undefined,
     } as ShareValue,
   });
   const [d, setD] = useState(make);
@@ -270,10 +271,19 @@ export function NoteEditor({
   // La nota más reciente desde la caché (para ver audios recién subidos)
   const live = (qc.getQueryData<Note[]>(qk.notes) ?? []).find((n) => n.id === d.id) ?? note;
 
+  // Versión con la que se abrió la nota (solo se verifica en el primer guardado)
+  const expectedRef = useRef<string | null>(note?.updated_at ?? null);
+  useEffect(() => {
+    if (open) expectedRef.current = note?.updated_at ?? null;
+  }, [open, note]);
+
   const persist = async () => {
+    const expected = expectedRef.current;
+    expectedRef.current = null;
     const res = await saveNote({
       data: {
         id: d.id,
+        expected_updated_at: expected,
         title: d.title,
         content: d.content,
         category_id: d.category_id,

@@ -1,9 +1,9 @@
-/* LifeSync — Service Worker
+/* Mi Agenda — Service Worker
  * - Instalación como PWA y pantalla sin conexión.
  * - Caché de recursos estáticos (nunca de datos personales ni de /api o funciones del servidor).
  * - Recepción de Web Push y acciones de las notificaciones (posponer / atendido).
  */
-const VERSION = "lifesync-v3";
+const VERSION = "miagenda-v4";
 const STATIC_CACHE = `${VERSION}-static`;
 const PRECACHE = [
   "/offline.html",
@@ -11,15 +11,20 @@ const PRECACHE = [
   "/icons/icon-192.png",
   "/icons/icon-512.png",
   "/icons/badge-72.png",
+  "/logo-mark.png",
 ];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(STATIC_CACHE)
-      .then((c) => c.addAll(PRECACHE))
-      .then(() => self.skipWaiting()),
+      .then((c) => c.addAll(PRECACHE)),
+    // No se activa solo: la app muestra "Nueva versión disponible" y el usuario decide
   );
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
 });
 
 self.addEventListener("activate", (event) => {

@@ -9,8 +9,7 @@
              background: radial-gradient(900px 600px at 15% -10%, #6d28d955, transparent 60%), #1a0f2b; color: #f3eefe; }
       .card { max-width: 360px; margin: 16px; padding: 32px; border-radius: 24px; text-align: center;
               background: #2a1b45aa; border: 1px solid #6b4fa055; }
-      .logo { width: 56px; height: 56px; margin: 0 auto 16px; border-radius: 16px; display: grid; place-items: center;
-              font-weight: 800; font-size: 28px; background: linear-gradient(135deg, #8b5cf6, #818cf8); }
+      .logo { width: 56px; height: 56px; margin: 0 auto 16px; border-radius: 16px; object-fit: cover; }
       button { margin-top: 20px; padding: 12px 20px; border: 0; border-radius: 14px; font-weight: 600; color: white;
                background: linear-gradient(135deg, #8b5cf6, #818cf8); font-size: 15px; }
       p { color: #c9bde6; font-size: 14px; line-height: 1.5; }
@@ -18,7 +17,7 @@
   </head>
   <body>
     <div class="card">
-      <div class="logo">L</div>
+      <img class="logo" src="/logo-mark.png" alt="Mi Agenda" />
       <h1 style="font-size: 20px; margin: 0">Sin conexión</h1>
       <p>Mi Agenda necesita internet para sincronizar tus datos de forma segura. Revisá la conexión y volvé a intentar.</p>
       <button onclick="location.reload()">Reintentar</button>

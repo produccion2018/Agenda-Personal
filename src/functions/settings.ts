@@ -245,6 +245,14 @@ export const subscribePush = createServerFn({ method: "POST" })
                                             auth = EXCLUDED.auth, user_agent = EXCLUDED.user_agent`,
       [me.id, data.endpoint, data.keys.p256dh, data.keys.auth, data.userAgent ?? null],
     );
+    // Límite de dispositivos con notificaciones por persona (plan del espacio): se quitan los más viejos
+    await query(
+      `DELETE FROM notification_devices WHERE id IN (
+         SELECT d.id FROM notification_devices d WHERE d.user_id = $1
+          ORDER BY d.created_at DESC
+         OFFSET (SELECT w.max_devices FROM users u JOIN workspaces w ON w.id = u.workspace_id WHERE u.id = $1))`,
+      [me.id],
+    );
     return { ok: true };
   });
 

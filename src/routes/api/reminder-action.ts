@@ -23,10 +23,18 @@ export const Route = createFileRoute("/api/reminder-action")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        // Protección CSRF: solo aceptar pedidos del mismo origen
+        // Protección CSRF: solo pedidos del mismo origen (el Service Worker siempre envía Origin)
         const origin = request.headers.get("origin");
-        if (origin && new URL(origin).host !== new URL(request.url).host) {
+        const site = request.headers.get("sec-fetch-site");
+        if (
+          !origin ||
+          new URL(origin).host !== new URL(request.url).host ||
+          (site && site !== "same-origin")
+        ) {
           return new Response("Origen no permitido", { status: 403 });
+        }
+        if (!(request.headers.get("content-type") ?? "").includes("application/json")) {
+          return new Response("Tipo de contenido no permitido", { status: 415 });
         }
         const user = await userFromToken(readCookie(request, SESSION_COOKIE));
         if (!user) return new Response("No autorizado", { status: 401 });

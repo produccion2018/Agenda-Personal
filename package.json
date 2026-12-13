@@ -13,7 +13,14 @@
     "db:migrate": "node scripts/migrate.mjs",
     "vapid": "node scripts/vapid.mjs",
     "user:reset-password": "node scripts/reset-password.mjs",
-    "typecheck": "tsc --noEmit -p ."
+    "typecheck": "tsc --noEmit -p .",
+    "test": "vitest run",
+    "test:unit": "vitest run tests/unit",
+    "test:integration": "vitest run tests/integration",
+    "build:node": "NITRO_PRESET=node-server vite build",
+    "test:e2e": "playwright test",
+    "db:backup": "node scripts/backup.mjs",
+    "db:restore": "node scripts/restore.mjs"
   },
   "overrides": {
     "rolldown": "1.2.1"
@@ -77,6 +84,7 @@
   "devDependencies": {
     "@eslint/js": "^9.32.0",
     "@lovable.dev/vite-tanstack-config": "^2.20.0",
+    "@playwright/test": "^1.66.0",
     "@types/node": "^22.16.5",
     "@types/pg": "^8.23.1",
     "@types/react": "^19.2.0",
@@ -93,6 +101,7 @@
     "prettier": "^3.7.3",
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.56.1",
-    "vite": "8.1.5"
+    "vite": "8.1.5",
+    "vitest": "^5.1.2"
   }
 }

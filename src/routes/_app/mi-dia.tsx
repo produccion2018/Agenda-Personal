@@ -322,6 +322,7 @@ function RoutineEditor({
     share: {
       enabled: routine ? Boolean(routine.shared_out) : (me?.prefs.share_by_default ?? false),
       permission: (routine?.shared_out as "view" | "edit") ?? "edit",
+      userIds: routine?.shared_with ?? undefined,
     } as ShareValue,
   });
   const [d, setD] = useState(make);

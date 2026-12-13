@@ -4,6 +4,7 @@ import { query, queryOne, transaction } from "@/backend/db.server";
 import { requireUser } from "@/backend/auth.server";
 import {
   assertAccess,
+  assertNotStale,
   removeShares,
   shareColumns,
   sharedWithClause,
@@ -105,6 +106,7 @@ const taskInput = z.object({
     )
     .max(100),
   share,
+  expected_updated_at: z.string().datetime().nullable().optional(),
 });
 
 async function assertCategory(userId: string, categoryId: string | null | undefined) {
@@ -122,6 +124,7 @@ export const saveTask = createServerFn({ method: "POST" })
     const me = await requireUser();
     let isOwner = true;
     if (data.id) isOwner = (await assertAccess(me.id, "task", data.id, "edit")).isOwner;
+    if (data.id) await assertNotStale("task", data.id, data.expected_updated_at);
     const categoryId = isOwner ? await assertCategory(me.id, data.category_id) : undefined;
     const recurrenceValue = data.due_date ? data.recurrence : "none";
 

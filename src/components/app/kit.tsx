@@ -498,9 +498,13 @@ export function WeekdayPicker({
   );
 }
 
-export type ShareValue = { enabled: boolean; permission: "view" | "edit" };
+export type ShareValue = {
+  enabled: boolean;
+  permission: "view" | "edit";
+  userIds?: string[] | undefined;
+};
 
-/** Control para compartir un elemento con la otra persona (solo lo ve el dueño). */
+/** Control para compartir un elemento con miembros del mismo espacio (solo lo ve el dueño). */
 export function ShareControl({
   value,
   onChange,
@@ -509,21 +513,52 @@ export function ShareControl({
   onChange: (v: ShareValue) => void;
 }) {
   const { data: me } = useMe();
-  if (!me?.partner) {
+  const members = me?.members ?? [];
+  if (!members.length) {
     return (
       <p className="text-xs text-muted-foreground">
-        Cuando la otra persona tenga cuenta vas a poder compartir este elemento.
+        Cuando haya otras personas en tu espacio vas a poder compartir este elemento.
       </p>
     );
   }
+  const single = members.length === 1;
+  const selected = value.userIds?.length ? value.userIds : members.map((m) => m.id);
+  const toggleMember = (id: string) => {
+    const next = selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id];
+    onChange({
+      ...value,
+      enabled: next.length > 0,
+      userIds: next.length === members.length ? undefined : next,
+    });
+  };
   return (
     <div className="rounded-2xl border border-border bg-secondary/20 p-3">
       <Toggle
         checked={value.enabled}
         onChange={(enabled) => onChange({ ...value, enabled })}
-        label={`Compartir con ${me.partner.name}`}
+        label={single ? `Compartir con ${members[0]!.name}` : "Compartir con mi espacio"}
         description="Privado por defecto. Solo se comparte si lo activás."
       />
+      {value.enabled && !single && (
+        <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Con quiénes compartir">
+          {members.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              aria-pressed={selected.includes(m.id)}
+              onClick={() => toggleMember(m.id)}
+              className={cn(
+                "rounded-full border border-border px-3 py-1.5 text-xs font-medium",
+                selected.includes(m.id)
+                  ? "gradient-primary text-primary-foreground"
+                  : "bg-secondary/40",
+              )}
+            >
+              {m.name}
+            </button>
+          ))}
+        </div>
+      )}
       {value.enabled && (
         <div className="mt-2 flex gap-2">
           {(["view", "edit"] as const).map((p) => (

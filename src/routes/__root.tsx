@@ -13,7 +13,8 @@ import { Toaster } from "sonner";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { themeBootScript } from "@/lib/theme";
-import { registerServiceWorker } from "@/lib/push";
+import { applyServiceWorkerUpdate, registerServiceWorker, SW_UPDATE_EVENT } from "@/lib/push";
+import { toast } from "sonner";
 import { unlockAudio } from "@/lib/sounds";
 
 function NotFoundComponent() {
@@ -136,10 +137,36 @@ function RootComponent() {
   useEffect(() => {
     // Service Worker (PWA + push) y desbloqueo de audio en el primer toque
     void registerServiceWorker();
+    const onUpdate = (e: Event) => {
+      const waiting = (e as CustomEvent<ServiceWorker>).detail;
+      toast("Hay una nueva versión de Mi Agenda", {
+        duration: Infinity,
+        action: { label: "Actualizar", onClick: () => applyServiceWorkerUpdate(waiting) },
+      });
+    };
+    window.addEventListener(SW_UPDATE_EVENT, onUpdate);
+    // Aviso de conexión
+    const offline = () =>
+      toast.warning("Sin conexión", {
+        id: "offline",
+        duration: Infinity,
+        description:
+          "Lo que guardes mientras sigas con la app abierta se envía al volver la conexión.",
+      });
+    const online = () => {
+      toast.dismiss("offline");
+      toast.success("Conexión restablecida", { duration: 2000 });
+    };
+    window.addEventListener("offline", offline);
+    window.addEventListener("online", online);
+    if (!navigator.onLine) offline();
     const unlock = () => unlockAudio();
     window.addEventListener("pointerdown", unlock, { passive: true });
     window.addEventListener("keydown", unlock);
     return () => {
+      window.removeEventListener(SW_UPDATE_EVENT, onUpdate);
+      window.removeEventListener("offline", offline);
+      window.removeEventListener("online", online);
       window.removeEventListener("pointerdown", unlock);
       window.removeEventListener("keydown", unlock);
     };

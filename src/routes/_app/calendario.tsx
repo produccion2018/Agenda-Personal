@@ -604,6 +604,7 @@ export function EventEditor({
     share: {
       enabled: event ? Boolean(event.shared_out) : (me?.prefs.share_by_default ?? false),
       permission: (event?.shared_out as "view" | "edit") ?? "edit",
+      userIds: event?.shared_with ?? undefined,
     },
   });
   const [d, setD] = useState<EventDraft>(make);
@@ -627,6 +628,7 @@ export function EventEditor({
       saveEvent({
         data: {
           id: d.id,
+          expected_updated_at: event?.updated_at ?? null,
           title: d.title,
           description: d.description || null,
           location: d.location || null,

@@ -15,6 +15,7 @@ import { Route as InvitacionRouteImport } from './routes/invitacion'
 import { Route as RecuperarRouteImport } from './routes/recuperar'
 import { Route as RestablecerRouteImport } from './routes/restablecer'
 import { Route as SetupRouteImport } from './routes/setup'
+import { Route as AppAdminRouteImport } from './routes/_app/admin'
 import { Route as AppCalendarioRouteImport } from './routes/_app/calendario'
 import { Route as AppConfiguracionRouteImport } from './routes/_app/configuracion'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
@@ -23,6 +24,7 @@ import { Route as AppMiDiaRouteImport } from './routes/_app/mi-dia'
 import { Route as AppNotasRouteImport } from './routes/_app/notas'
 import { Route as AppPerfilRouteImport } from './routes/_app/perfil'
 import { Route as AppRecordatoriosRouteImport } from './routes/_app/recordatorios'
+import { Route as AppSaludRouteImport } from './routes/_app/salud'
 import { Route as AppTareasRouteImport } from './routes/_app/tareas'
 import { Route as ApiPushDispatchRouteImport } from './routes/api/push-dispatch'
 import { Route as ApiReminderActionRouteImport } from './routes/api/reminder-action'
@@ -56,6 +58,11 @@ const SetupRoute = SetupRouteImport.update({
   id: '/setup',
   path: '/setup',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppAdminRoute = AppAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppCalendarioRoute = AppCalendarioRouteImport.update({
   id: '/calendario',
@@ -97,6 +104,11 @@ const AppRecordatoriosRoute = AppRecordatoriosRouteImport.update({
   path: '/recordatorios',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSaludRoute = AppSaludRouteImport.update({
+  id: '/salud',
+  path: '/salud',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppTareasRoute = AppTareasRouteImport.update({
   id: '/tareas',
   path: '/tareas',
@@ -124,6 +136,7 @@ export interface FileRoutesByFullPath {
   '/recuperar': typeof RecuperarRoute
   '/restablecer': typeof RestablecerRoute
   '/setup': typeof SetupRoute
+  '/admin': typeof AppAdminRoute
   '/calendario': typeof AppCalendarioRoute
   '/configuracion': typeof AppConfiguracionRoute
   '/dashboard': typeof AppDashboardRoute
@@ -132,6 +145,7 @@ export interface FileRoutesByFullPath {
   '/notas': typeof AppNotasRoute
   '/perfil': typeof AppPerfilRoute
   '/recordatorios': typeof AppRecordatoriosRoute
+  '/salud': typeof AppSaludRoute
   '/tareas': typeof AppTareasRoute
   '/api/push-dispatch': typeof ApiPushDispatchRoute
   '/api/reminder-action': typeof ApiReminderActionRoute
@@ -143,6 +157,7 @@ export interface FileRoutesByTo {
   '/recuperar': typeof RecuperarRoute
   '/restablecer': typeof RestablecerRoute
   '/setup': typeof SetupRoute
+  '/admin': typeof AppAdminRoute
   '/calendario': typeof AppCalendarioRoute
   '/configuracion': typeof AppConfiguracionRoute
   '/dashboard': typeof AppDashboardRoute
@@ -151,6 +166,7 @@ export interface FileRoutesByTo {
   '/notas': typeof AppNotasRoute
   '/perfil': typeof AppPerfilRoute
   '/recordatorios': typeof AppRecordatoriosRoute
+  '/salud': typeof AppSaludRoute
   '/tareas': typeof AppTareasRoute
   '/api/push-dispatch': typeof ApiPushDispatchRoute
   '/api/reminder-action': typeof ApiReminderActionRoute
@@ -164,6 +180,7 @@ export interface FileRoutesById {
   '/recuperar': typeof RecuperarRoute
   '/restablecer': typeof RestablecerRoute
   '/setup': typeof SetupRoute
+  '/_app/admin': typeof AppAdminRoute
   '/_app/calendario': typeof AppCalendarioRoute
   '/_app/configuracion': typeof AppConfiguracionRoute
   '/_app/dashboard': typeof AppDashboardRoute
@@ -172,6 +189,7 @@ export interface FileRoutesById {
   '/_app/notas': typeof AppNotasRoute
   '/_app/perfil': typeof AppPerfilRoute
   '/_app/recordatorios': typeof AppRecordatoriosRoute
+  '/_app/salud': typeof AppSaludRoute
   '/_app/tareas': typeof AppTareasRoute
   '/api/push-dispatch': typeof ApiPushDispatchRoute
   '/api/reminder-action': typeof ApiReminderActionRoute
@@ -185,6 +203,7 @@ export interface FileRouteTypes {
     | '/recuperar'
     | '/restablecer'
     | '/setup'
+    | '/admin'
     | '/calendario'
     | '/configuracion'
     | '/dashboard'
@@ -193,6 +212,7 @@ export interface FileRouteTypes {
     | '/notas'
     | '/perfil'
     | '/recordatorios'
+    | '/salud'
     | '/tareas'
     | '/api/push-dispatch'
     | '/api/reminder-action'
@@ -204,6 +224,7 @@ export interface FileRouteTypes {
     | '/recuperar'
     | '/restablecer'
     | '/setup'
+    | '/admin'
     | '/calendario'
     | '/configuracion'
     | '/dashboard'
@@ -212,6 +233,7 @@ export interface FileRouteTypes {
     | '/notas'
     | '/perfil'
     | '/recordatorios'
+    | '/salud'
     | '/tareas'
     | '/api/push-dispatch'
     | '/api/reminder-action'
@@ -224,6 +246,7 @@ export interface FileRouteTypes {
     | '/recuperar'
     | '/restablecer'
     | '/setup'
+    | '/_app/admin'
     | '/_app/calendario'
     | '/_app/configuracion'
     | '/_app/dashboard'
@@ -232,6 +255,7 @@ export interface FileRouteTypes {
     | '/_app/notas'
     | '/_app/perfil'
     | '/_app/recordatorios'
+    | '/_app/salud'
     | '/_app/tareas'
     | '/api/push-dispatch'
     | '/api/reminder-action'
@@ -294,6 +318,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SetupRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/admin': {
+      id: '/_app/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AppAdminRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/calendario': {
       id: '/_app/calendario'
       path: '/calendario'
@@ -350,6 +381,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRecordatoriosRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/salud': {
+      id: '/_app/salud'
+      path: '/salud'
+      fullPath: '/salud'
+      preLoaderRoute: typeof AppSaludRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/tareas': {
       id: '/_app/tareas'
       path: '/tareas'
@@ -382,6 +420,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteChildren {
+  AppAdminRoute: typeof AppAdminRoute
   AppCalendarioRoute: typeof AppCalendarioRoute
   AppConfiguracionRoute: typeof AppConfiguracionRoute
   AppDashboardRoute: typeof AppDashboardRoute
@@ -390,10 +429,12 @@ interface AppRouteChildren {
   AppNotasRoute: typeof AppNotasRoute
   AppPerfilRoute: typeof AppPerfilRoute
   AppRecordatoriosRoute: typeof AppRecordatoriosRoute
+  AppSaludRoute: typeof AppSaludRoute
   AppTareasRoute: typeof AppTareasRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppAdminRoute: AppAdminRoute,
   AppCalendarioRoute: AppCalendarioRoute,
   AppConfiguracionRoute: AppConfiguracionRoute,
   AppDashboardRoute: AppDashboardRoute,
@@ -402,6 +443,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppNotasRoute: AppNotasRoute,
   AppPerfilRoute: AppPerfilRoute,
   AppRecordatoriosRoute: AppRecordatoriosRoute,
+  AppSaludRoute: AppSaludRoute,
   AppTareasRoute: AppTareasRoute,
 }
 

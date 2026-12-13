@@ -344,6 +344,7 @@ function draftFrom(task: Task | null, defaults: { date?: string; share: boolean 
     share: {
       enabled: task ? Boolean(task.shared_out) : defaults.share,
       permission: (task?.shared_out as "view" | "edit") ?? "edit",
+      userIds: task?.shared_with ?? undefined,
     },
   };
 }
@@ -381,6 +382,7 @@ export function TaskEditor({
       saveTask({
         data: {
           id: d.id,
+          expected_updated_at: task?.updated_at ?? null,
           title: d.title,
           description: d.description || null,
           notes: d.notes || null,

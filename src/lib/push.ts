@@ -13,10 +13,27 @@ export function pushSupported() {
   );
 }
 
+/** Evento global cuando hay una versión nueva de la app esperando para activarse. */
+export const SW_UPDATE_EVENT = "miagenda:sw-update";
+
 export async function registerServiceWorker() {
   if (!swSupported()) return null;
   try {
-    return await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+    const reg = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+    const announce = () => {
+      if (reg.waiting && navigator.serviceWorker.controller) {
+        window.dispatchEvent(new CustomEvent(SW_UPDATE_EVENT, { detail: reg.waiting }));
+      }
+    };
+    announce();
+    reg.addEventListener("updatefound", () => {
+      reg.installing?.addEventListener("statechange", announce);
+    });
+    // Buscar actualizaciones al volver a la app
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") void reg.update().catch(() => {});
+    });
+    return reg;
   } catch (err) {
     console.error("No se pudo registrar el Service Worker", err);
     return null;
@@ -101,4 +118,15 @@ export async function enablePushNotifications(publicKey: string) {
     keys: { p256dh: sub.keys["p256dh"], auth: sub.keys["auth"] },
     userAgent: navigator.userAgent.slice(0, 300),
   };
+}
+
+/** Activa la versión nueva que está esperando y recarga la app una sola vez. */
+export function applyServiceWorkerUpdate(waiting: ServiceWorker) {
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (reloaded) return;
+    reloaded = true;
+    window.location.reload();
+  });
+  waiting.postMessage({ type: "SKIP_WAITING" });
 }
