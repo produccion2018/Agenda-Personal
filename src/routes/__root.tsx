@@ -38,11 +38,13 @@ function NotFoundComponent() {
   );
 }
 
-function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
+function ErrorComponent({ error, reset }: { error: unknown; reset: () => void }) {
   console.error(error);
   const router = useRouter();
   useEffect(() => {
-    reportLovableError(error, { boundary: "tanstack_root_error_component" });
+    reportLovableError(error instanceof Error ? error : new Error(String(error)), {
+      boundary: "tanstack_root_error_component",
+    });
   }, [error]);
 
   return (
@@ -50,7 +52,7 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
       <div className="glass-strong max-w-md rounded-3xl p-8 text-center">
         <h1 className="text-xl font-semibold tracking-tight">No se pudo cargar esta página</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          {error.message || "Ocurrió un error inesperado."}
+          {(error instanceof Error && error.message) || "Ocurrió un error inesperado."}
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
