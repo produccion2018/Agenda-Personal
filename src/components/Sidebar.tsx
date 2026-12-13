@@ -5,6 +5,7 @@ import {
   Bell,
   CalendarDays,
   CheckCircle2,
+  ClipboardList,
   Heart,
   HeartPulse,
   LayoutDashboard,
@@ -39,6 +40,7 @@ export const NAV_GROUPS = [
       { to: "/tareas", label: "Tareas", icon: CheckCircle2 },
       { to: "/calendario", label: "Calendario", icon: CalendarDays },
       { to: "/recordatorios", label: "Recordatorios", icon: Bell },
+      { to: "/listas", label: "Listas y Checklist", icon: ClipboardList },
     ],
   },
   {

@@ -20,6 +20,7 @@ import { Route as AppCalendarioRouteImport } from './routes/_app/calendario'
 import { Route as AppConfiguracionRouteImport } from './routes/_app/configuracion'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppHabitosRouteImport } from './routes/_app/habitos'
+import { Route as AppListasRouteImport } from './routes/_app/listas'
 import { Route as AppMiDiaRouteImport } from './routes/_app/mi-dia'
 import { Route as AppNotasRouteImport } from './routes/_app/notas'
 import { Route as AppPerfilRouteImport } from './routes/_app/perfil'
@@ -84,6 +85,11 @@ const AppHabitosRoute = AppHabitosRouteImport.update({
   path: '/habitos',
   getParentRoute: () => AppRoute,
 } as any)
+const AppListasRoute = AppListasRouteImport.update({
+  id: '/listas',
+  path: '/listas',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppMiDiaRoute = AppMiDiaRouteImport.update({
   id: '/mi-dia',
   path: '/mi-dia',
@@ -141,6 +147,7 @@ export interface FileRoutesByFullPath {
   '/configuracion': typeof AppConfiguracionRoute
   '/dashboard': typeof AppDashboardRoute
   '/habitos': typeof AppHabitosRoute
+  '/listas': typeof AppListasRoute
   '/mi-dia': typeof AppMiDiaRoute
   '/notas': typeof AppNotasRoute
   '/perfil': typeof AppPerfilRoute
@@ -162,6 +169,7 @@ export interface FileRoutesByTo {
   '/configuracion': typeof AppConfiguracionRoute
   '/dashboard': typeof AppDashboardRoute
   '/habitos': typeof AppHabitosRoute
+  '/listas': typeof AppListasRoute
   '/mi-dia': typeof AppMiDiaRoute
   '/notas': typeof AppNotasRoute
   '/perfil': typeof AppPerfilRoute
@@ -185,6 +193,7 @@ export interface FileRoutesById {
   '/_app/configuracion': typeof AppConfiguracionRoute
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/habitos': typeof AppHabitosRoute
+  '/_app/listas': typeof AppListasRoute
   '/_app/mi-dia': typeof AppMiDiaRoute
   '/_app/notas': typeof AppNotasRoute
   '/_app/perfil': typeof AppPerfilRoute
@@ -208,6 +217,7 @@ export interface FileRouteTypes {
     | '/configuracion'
     | '/dashboard'
     | '/habitos'
+    | '/listas'
     | '/mi-dia'
     | '/notas'
     | '/perfil'
@@ -229,6 +239,7 @@ export interface FileRouteTypes {
     | '/configuracion'
     | '/dashboard'
     | '/habitos'
+    | '/listas'
     | '/mi-dia'
     | '/notas'
     | '/perfil'
@@ -251,6 +262,7 @@ export interface FileRouteTypes {
     | '/_app/configuracion'
     | '/_app/dashboard'
     | '/_app/habitos'
+    | '/_app/listas'
     | '/_app/mi-dia'
     | '/_app/notas'
     | '/_app/perfil'
@@ -353,6 +365,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppHabitosRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/listas': {
+      id: '/_app/listas'
+      path: '/listas'
+      fullPath: '/listas'
+      preLoaderRoute: typeof AppListasRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/mi-dia': {
       id: '/_app/mi-dia'
       path: '/mi-dia'
@@ -425,6 +444,7 @@ interface AppRouteChildren {
   AppConfiguracionRoute: typeof AppConfiguracionRoute
   AppDashboardRoute: typeof AppDashboardRoute
   AppHabitosRoute: typeof AppHabitosRoute
+  AppListasRoute: typeof AppListasRoute
   AppMiDiaRoute: typeof AppMiDiaRoute
   AppNotasRoute: typeof AppNotasRoute
   AppPerfilRoute: typeof AppPerfilRoute
@@ -439,6 +459,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppConfiguracionRoute: AppConfiguracionRoute,
   AppDashboardRoute: AppDashboardRoute,
   AppHabitosRoute: AppHabitosRoute,
+  AppListasRoute: AppListasRoute,
   AppMiDiaRoute: AppMiDiaRoute,
   AppNotasRoute: AppNotasRoute,
   AppPerfilRoute: AppPerfilRoute,

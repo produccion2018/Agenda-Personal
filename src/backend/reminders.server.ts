@@ -22,7 +22,7 @@ type ReminderRow = {
   recurrence: string;
   recurrence_interval: number;
   recurrence_days: number[];
-  source_type: "task" | "event" | "habit" | null;
+  source_type: "task" | "event" | "habit" | "list_item" | null;
   source_id: string | null;
   source_slot: string | null;
   status: string;
@@ -34,7 +34,7 @@ async function upsertSourceReminder(r: {
   notes?: string | null;
   remindAt: Date;
   tz: string;
-  sourceType: "task" | "event" | "habit";
+  sourceType: "task" | "event" | "habit" | "list_item";
   sourceId: string;
   slot?: string | null;
   isAlarm?: boolean;
@@ -108,6 +108,45 @@ export async function syncTaskReminder(taskId: string) {
     sourceType: "task",
     sourceId: t.id,
   });
+}
+
+// ───────────── Elementos de listas ─────────────
+/** Un elemento pendiente con fecha y hora de aviso genera un recordatorio; si se completa o se borra, se quita. */
+export async function syncListItemReminder(itemId: string) {
+  const it = await queryOne<{
+    id: string;
+    owner_id: string;
+    title: string;
+    done: boolean;
+    remind_at: string | null;
+    list_title: string;
+    notes: string | null;
+  }>(
+    `SELECT i.id, i.owner_id, i.title, i.done, i.remind_at, i.notes, l.title AS list_title
+       FROM list_items i JOIN lists l ON l.id = i.list_id WHERE i.id = $1 AND l.archived_at IS NULL`,
+    [itemId],
+  );
+  if (!it || it.done || !it.remind_at) {
+    await deleteSourceReminders("list_item", itemId);
+    return;
+  }
+  await upsertSourceReminder({
+    ownerId: it.owner_id,
+    title: `${it.list_title}: ${it.title}`,
+    notes: it.notes,
+    remindAt: new Date(it.remind_at),
+    tz: await userTimezone(it.owner_id),
+    sourceType: "list_item",
+    sourceId: it.id,
+  });
+}
+
+export async function deleteListItemReminders(itemIds: string[]) {
+  if (!itemIds.length) return;
+  await query(
+    `DELETE FROM reminders WHERE source_type = 'list_item' AND source_id = ANY($1::uuid[])`,
+    [itemIds],
+  );
 }
 
 // ───────────── Eventos ─────────────
@@ -253,7 +292,7 @@ export async function syncHabitReminders(habitId: string) {
 /** Calcula la próxima ocurrencia de un recordatorio (o null si no se repite). */
 export async function computeNextOccurrence(r: ReminderRow): Promise<Date | null> {
   const local = partsInTz(new Date(r.remind_at), r.timezone);
-  if (r.source_type === "task") return null;
+  if (r.source_type === "task" || r.source_type === "list_item") return null;
   if (r.source_type === "event" && r.source_id) {
     const e = await loadEvent(r.source_id);
     if (!e || e.alert_minutes == null || e.recurrence === "none") return null;

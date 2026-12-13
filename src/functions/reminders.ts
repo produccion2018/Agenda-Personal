@@ -49,7 +49,7 @@ export type Reminder = ShareFields & {
   repeat_count: number;
   is_alarm: boolean;
   status: "active" | "done" | "dismissed";
-  source_type: "task" | "event" | "habit" | null;
+  source_type: "task" | "event" | "habit" | "list_item" | null;
   source_id: string | null;
   source_slot: string | null;
 };

@@ -27,6 +27,8 @@ export const TABLES = [
   "reminders",
   "reminder_history",
   "notes",
+  "lists",
+  "list_items",
   "note_attachments",
   "routines",
   "routine_items",

@@ -8,6 +8,7 @@ import {
   CalendarDays,
   CalendarPlus,
   CheckCircle2,
+  ClipboardList,
   ListChecks,
   MapPin,
   NotebookPen,
@@ -348,6 +349,7 @@ const KIND = {
   task: { icon: CheckCircle2, label: "Tarea", to: "/tareas", color: "text-primary" },
   event: { icon: CalendarDays, label: "Evento", to: "/calendario", color: "text-accent" },
   reminder: { icon: Bell, label: "Recordatorio", to: "/recordatorios", color: "text-pink-400" },
+  list_item: { icon: ClipboardList, label: "Lista", to: "/listas", color: "text-warning" },
 } as const;
 
 /** "Hoy tenés… / Mañana tenés…": todo lo agendado de un vistazo, en orden horario. */
@@ -408,7 +410,11 @@ function DayAgenda({
               <li key={`${i.kind}-${i.id}`}>
                 <Link
                   to={k.to}
-                  search={{ open: i.id } as never}
+                  search={
+                    (i.kind === "list_item"
+                      ? { id: i.list_id, open: i.id }
+                      : { open: i.id }) as never
+                  }
                   className="glass flex items-center gap-3 rounded-2xl px-3 py-2.5 hover:bg-secondary/40"
                 >
                   <span className="w-12 shrink-0 text-center font-display text-sm font-bold tabular-nums">

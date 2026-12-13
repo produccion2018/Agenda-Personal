@@ -37,6 +37,9 @@ export const uploadFile = createServerFn({ method: "POST" })
     z.object({
       kind: z.enum(["audio", "sound", "avatar"]),
       noteId: uuid.optional(),
+      /** Nota de audio de una lista o de un elemento de la lista */
+      listId: uuid.optional(),
+      listItemId: uuid.optional(),
       mime: z.string().max(100),
       base64: z.string().min(10).max(4_100_000),
       durationMs: z
@@ -60,24 +63,47 @@ export const uploadFile = createServerFn({ method: "POST" })
     if (sniffed !== (data.kind === "avatar" ? "image" : "audio")) {
       throw new Error("El contenido del archivo no coincide con un formato permitido.");
     }
+    let listId: string | null = null;
+    let listItemId: string | null = null;
     if (data.kind === "audio") {
-      if (!data.noteId) throw new Error("Falta la nota asociada.");
-      await assertAccess(me.id, "note", data.noteId, "edit");
+      if (data.listId) {
+        // Listas: solo su dueño
+        const own = await queryOne<{ id: string }>(
+          `SELECT id FROM lists WHERE id = $1 AND owner_id = $2`,
+          [data.listId, me.id],
+        );
+        if (!own) throw new Error("No se encontró la lista.");
+        listId = data.listId;
+        if (data.listItemId) {
+          const it = await queryOne<{ id: string }>(
+            `SELECT id FROM list_items WHERE id = $1 AND list_id = $2`,
+            [data.listItemId, listId],
+          );
+          if (!it) throw new Error("No se encontró el elemento.");
+          listItemId = data.listItemId;
+        }
+      } else {
+        if (!data.noteId) throw new Error("Falta la nota asociada.");
+        await assertAccess(me.id, "note", data.noteId, "edit");
+      }
     }
     const rows = await query<{ id: string }>(
-      `INSERT INTO note_attachments (owner_id, note_id, kind, mime, size_bytes, duration_ms, data)
-       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+      `INSERT INTO note_attachments (owner_id, note_id, kind, mime, size_bytes, duration_ms, data, list_id, list_item_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
       [
         me.id,
-        data.kind === "audio" ? data.noteId : null,
+        data.kind === "audio" && !listId ? data.noteId : null,
         data.kind,
         data.mime.split(";")[0],
         buffer.length,
         data.durationMs ?? null,
         buffer,
+        listId,
+        listItemId,
       ],
     );
     const id = rows[0]!.id;
+    if (listId) await query(`UPDATE lists SET updated_at = now() WHERE id = $1`, [listId]);
     if (data.kind === "avatar") {
       const old = await queryOne<{ avatar_id: string | null }>(
         `SELECT avatar_id FROM users WHERE id = $1`,

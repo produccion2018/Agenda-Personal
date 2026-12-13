@@ -53,6 +53,12 @@ test.afterAll(async () => {
   await mireyaCtx?.close();
 });
 
+/** Mañana en la zona horaria de la cuenta (Argentina). */
+function tomorrow() {
+  const d = new Date(Date.now() + 24 * 3600_000);
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }).format(d);
+}
+
 test("instalación: crea la cuenta del administrador (rechaza clave incorrecta)", async () => {
   await page.goto("/");
   await page.getByText("Crear la cuenta del administrador").click();
@@ -413,7 +419,8 @@ test("límite de intentos de inicio de sesión", async ({ browser }) => {
     await p.getByLabel("Correo electrónico").fill(MIREYA.email);
     await p.getByPlaceholder("Contraseña").fill("incorrecta");
     await p.getByRole("button", { name: "Entrar a mi agenda" }).click();
-    await p.waitForTimeout(600);
+    // Esperar la respuesta del servidor antes del próximo intento
+    await expect(p.getByRole("alert")).toBeVisible();
   }
   await expect(p.getByText(/Demasiados intentos/)).toBeVisible();
   await ctx.close();
@@ -429,6 +436,7 @@ test("celular: navegación inferior, menú y sin desbordes horizontales", async 
     "/recordatorios",
     "/notas",
     "/salud",
+    "/listas",
     "/configuracion",
     "/perfil",
   ]) {
@@ -531,6 +539,143 @@ test("plataforma: solo el propietario la ve; crea un cliente aislado, lo suspend
   await p3.getByRole("button", { name: "Entrar a mi agenda" }).click();
   await expect(p3.getByText(/está suspendido/)).toBeVisible();
   await ctx.close();
+});
+
+test("listas: plantilla de viaje, agregar, editar, marcar, recordatorio, audio, dictado y persistencia", async () => {
+  await page.goto("/listas");
+  await page.getByRole("button", { name: /Preparar viaje/ }).click();
+  await page.getByLabel("Destino").fill("Bariloche");
+  await page.getByLabel("Cantidad de maletas").fill("2");
+  await page.getByLabel("Mudas de ropa").fill("6");
+  await page.getByRole("button", { name: "Crear lista" }).click();
+  await page.waitForURL(/\/listas\?id=/);
+  await expect(page.getByRole("heading", { name: "Preparar viaje" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Maletas y equipaje" })).toContainText("x2");
+  await expect(page.getByRole("region", { name: "Ropa" })).toContainText("Remeras / camisas x6");
+  await expect(page.getByText(/^0 de \d+ completados/)).toBeVisible();
+
+  // Agregar varios escribiendo
+  const quick = page.getByRole("textbox", { name: "Nuevo elemento" });
+  await quick.fill("Paraguas, Linterna");
+  await page.getByRole("button", { name: "Agregar", exact: true }).click();
+  await expect(page.getByText("2 elementos agregados")).toBeVisible();
+
+  // Marcar y desmarcar: el progreso cambia
+  await page.getByRole("checkbox", { name: "Marcar Paraguas" }).click();
+  await expect(page.getByText(/^1 de \d+ completados/)).toBeVisible();
+  await page.getByRole("checkbox", { name: "Desmarcar Paraguas" }).click();
+  await expect(page.getByText(/^0 de \d+ completados/)).toBeVisible();
+
+  // Editar con observaciones y recordatorio
+  await page.getByRole("button", { name: "Editar Linterna" }).click();
+  const dlg = page.getByRole("dialog", { name: "Editar elemento" });
+  await dlg.getByLabel("Elemento", { exact: true }).fill("Linterna con pilas");
+  await dlg.getByRole("textbox", { name: "Observaciones" }).fill("La chica del cajón");
+  await dlg.getByRole("switch", { name: /Recordatorio/ }).click();
+  await dlg.getByLabel("Día", { exact: true }).fill(tomorrow());
+  await dlg.getByLabel("Hora", { exact: true }).fill("10:00");
+  await dlg.getByRole("button", { name: "Guardar" }).click();
+  await expect(page.getByText("Guardado · te vamos a avisar")).toBeVisible();
+  await expect(page.getByText("La chica del cajón")).toBeVisible();
+  await page.goto("/recordatorios");
+  await expect(page.getByText("Preparar viaje: Linterna con pilas")).toBeVisible();
+  await page.goBack();
+
+  // Nota de audio: grabar, escuchar, confirmar y guardar
+  await page.getByRole("button", { name: "Grabar audio" }).first().click();
+  await expect(page.getByText(/Grabando…/)).toBeVisible();
+  await page.waitForTimeout(1500);
+  await page.getByRole("button", { name: /Detener/ }).click();
+  await expect(page.getByLabel("Grabación sin guardar")).toBeVisible();
+  await page.getByRole("button", { name: "Guardar audio" }).click();
+  await expect(page.getByText("Nota de audio guardada")).toBeVisible();
+  await expect(page.getByLabel("Nota de audio")).toHaveCount(1);
+  const audioOk = await page.evaluate(async () => {
+    const src = (document.querySelector('audio[aria-label="Nota de audio"]') as HTMLAudioElement)
+      .src;
+    const r = await fetch(src);
+    return r.ok && (r.headers.get("content-type") ?? "").startsWith("audio/");
+  });
+  expect(audioOk).toBe(true);
+
+  // Dictado: se simula SOLO el servicio de reconocimiento del navegador (no disponible sin internet en las pruebas)
+  await page.evaluate(() => {
+    class FakeRecognition {
+      lang = "";
+      interimResults = false;
+      continuous = false;
+      maxAlternatives = 1;
+      onresult: ((e: unknown) => void) | null = null;
+      onerror: ((e: unknown) => void) | null = null;
+      onend: (() => void) | null = null;
+      start() {
+        setTimeout(() => {
+          this.onresult?.({
+            resultIndex: 0,
+            results: [{ isFinal: true, 0: { transcript: "cepillo de dientes coma cargador" } }],
+          });
+          this.onend?.();
+        }, 200);
+      }
+      stop() {}
+      abort() {}
+    }
+    for (const name of ["SpeechRecognition", "webkitSpeechRecognition"]) {
+      Object.defineProperty(window, name, {
+        value: FakeRecognition,
+        configurable: true,
+        writable: true,
+      });
+    }
+  });
+  await page.getByRole("button", { name: "Dictar por voz" }).click();
+  await expect(quick).toHaveValue("cepillo de dientes coma cargador");
+  await page.getByRole("button", { name: "Agregar", exact: true }).click();
+  await expect(page.getByText("2 elementos agregados")).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: "Marcar Cepillo de dientes" })).toBeVisible();
+
+  // Persistencia: recargar y volver
+  await page.reload();
+  await expect(page.getByText("Linterna con pilas")).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: "Marcar Cargador" })).toBeVisible();
+  await expect(page.getByLabel("Nota de audio")).toHaveCount(1);
+
+  // Eliminar uno, eliminar seleccionados y limpiar completados (con confirmación)
+  await page.getByRole("button", { name: "Eliminar Paraguas" }).click();
+  await expect(page.getByText("Elemento eliminado")).toBeVisible();
+  await page.getByRole("button", { name: "Seleccionar" }).click();
+  await page.getByRole("checkbox", { name: "Seleccionar Cargador" }).check();
+  await page.getByRole("checkbox", { name: "Seleccionar Cepillo de dientes" }).check();
+  await page.getByRole("button", { name: "Eliminar seleccionados (2)" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Eliminar" }).click();
+  await expect(page.getByText("2 elementos eliminados")).toBeVisible();
+  await page.getByRole("checkbox", { name: "Marcar Linterna con pilas" }).click();
+  await page.getByRole("tab", { name: /Completados/ }).click();
+  await expect(page.getByText("Linterna con pilas")).toBeVisible();
+  await page.getByRole("button", { name: "Limpiar completados" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Eliminar" }).click();
+  await expect(page.getByText("1 completados eliminados")).toBeVisible();
+
+  // Volver a Mis listas: se ve el progreso
+  await page.getByRole("link", { name: "Mis listas" }).click();
+  await expect(page.getByRole("button", { name: /Preparar viaje.*completados/s })).toBeVisible();
+});
+
+test("listas: son privadas y funcionan en el celular", async () => {
+  await p2.goto("/listas");
+  await expect(p2.getByText("Preparar viaje")).toHaveCount(1); // solo la tarjeta de plantilla
+  await p2.getByRole("button", { name: "Lista en blanco" }).click();
+  await p2.getByLabel("Nombre").fill("Compras de Mireya");
+  await p2.getByRole("button", { name: "Crear lista" }).click();
+  await p2.waitForURL(/\/listas\?id=/);
+  await p2.getByRole("textbox", { name: "Nuevo elemento" }).fill("Leche");
+  await p2.getByRole("button", { name: "Agregar", exact: true }).click();
+  await p2.getByRole("checkbox", { name: "Marcar Leche" }).click();
+  await expect(p2.getByText(/^1 de 1 completados · 100%/)).toBeVisible();
+  const overflow = await p2.evaluate(
+    () => document.documentElement.scrollWidth > window.innerWidth + 1,
+  );
+  expect(overflow).toBe(false);
 });
 
 test("sin errores de JavaScript durante todo el recorrido", () => {

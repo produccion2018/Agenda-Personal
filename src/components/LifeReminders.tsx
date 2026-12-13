@@ -49,6 +49,7 @@ const SOURCE_LABEL: Record<string, { label: string; to: string }> = {
   task: { label: "Tarea", to: "/tareas" },
   event: { label: "Evento", to: "/calendario" },
   habit: { label: "Hábito", to: "/habitos" },
+  list_item: { label: "Lista", to: "/listas" },
 };
 
 export function whenLabel(r: { effective_at: string; timezone: string }, tz: string) {

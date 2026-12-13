@@ -8,6 +8,7 @@ import { loadRoutines } from "./routines";
 import { addDays, partsInTz, startOfWeek } from "@/lib/dates";
 import { expandDates } from "@/lib/recurrence";
 import { isScheduled, slotsOf } from "@/lib/habits";
+import { dueListItems } from "@/backend/lists.server";
 
 /** Todo lo que necesita el panel principal, calculado con los datos reales del usuario. */
 export const getDashboard = createServerFn({ method: "GET" }).handler(async () => {
@@ -115,6 +116,8 @@ export const getDashboard = createServerFn({ method: "GET" }).handler(async () =
     loadRoutines(me.id, today),
   ]);
 
+  const listDue = await dueListItems(me.id, today, addDays(today, 1));
+
   // Recordatorios sueltos (no los generados por tareas/eventos/hábitos) de hoy y mañana
   const dayReminders = await query<{
     id: string;
@@ -148,8 +151,9 @@ export const getDashboard = createServerFn({ method: "GET" }).handler(async () =
 
   /** Lo que hay cada día (hoy y mañana): tareas, eventos y recordatorios en orden horario. */
   type AgendaItem = {
-    kind: "task" | "event" | "reminder";
+    kind: "task" | "event" | "reminder" | "list_item";
     id: string;
+    list_id?: string;
     title: string;
     time: string | null;
     detail: string | null;
@@ -187,6 +191,17 @@ export const getDashboard = createServerFn({ method: "GET" }).handler(async () =
           title: r.title,
           time: partsInTz(new Date(r.effective_at), tz).time,
           detail: r.is_alarm ? "Alarma" : null,
+          owner: null,
+        })),
+      ...listDue
+        .filter((i) => i.due_date === date)
+        .map((i) => ({
+          kind: "list_item" as const,
+          id: i.id,
+          list_id: i.list_id,
+          title: i.title,
+          time: i.remind_at ? partsInTz(new Date(i.remind_at), tz).time : null,
+          detail: i.list_title,
           owner: null,
         })),
     ];
