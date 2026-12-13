@@ -10,43 +10,244 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as DashboardRouteImport } from './routes/dashboard'
+import { Route as AppRouteImport } from './routes/_app'
+import { Route as InvitacionRouteImport } from './routes/invitacion'
+import { Route as RecuperarRouteImport } from './routes/recuperar'
+import { Route as RestablecerRouteImport } from './routes/restablecer'
+import { Route as SetupRouteImport } from './routes/setup'
+import { Route as AppCalendarioRouteImport } from './routes/_app/calendario'
+import { Route as AppConfiguracionRouteImport } from './routes/_app/configuracion'
+import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
+import { Route as AppHabitosRouteImport } from './routes/_app/habitos'
+import { Route as AppMiDiaRouteImport } from './routes/_app/mi-dia'
+import { Route as AppNotasRouteImport } from './routes/_app/notas'
+import { Route as AppPerfilRouteImport } from './routes/_app/perfil'
+import { Route as AppRecordatoriosRouteImport } from './routes/_app/recordatorios'
+import { Route as AppTareasRouteImport } from './routes/_app/tareas'
+import { Route as ApiPushDispatchRouteImport } from './routes/api/push-dispatch'
+import { Route as ApiReminderActionRouteImport } from './routes/api/reminder-action'
+import { Route as ApiFilesIdRouteImport } from './routes/api/files.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const DashboardRoute = DashboardRouteImport.update({
+const AppRoute = AppRouteImport.update({
+  id: '/_app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InvitacionRoute = InvitacionRouteImport.update({
+  id: '/invitacion',
+  path: '/invitacion',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RecuperarRoute = RecuperarRouteImport.update({
+  id: '/recuperar',
+  path: '/recuperar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RestablecerRoute = RestablecerRouteImport.update({
+  id: '/restablecer',
+  path: '/restablecer',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SetupRoute = SetupRouteImport.update({
+  id: '/setup',
+  path: '/setup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppCalendarioRoute = AppCalendarioRouteImport.update({
+  id: '/calendario',
+  path: '/calendario',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppConfiguracionRoute = AppConfiguracionRouteImport.update({
+  id: '/configuracion',
+  path: '/configuracion',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDashboardRoute = AppDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppHabitosRoute = AppHabitosRouteImport.update({
+  id: '/habitos',
+  path: '/habitos',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMiDiaRoute = AppMiDiaRouteImport.update({
+  id: '/mi-dia',
+  path: '/mi-dia',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppNotasRoute = AppNotasRouteImport.update({
+  id: '/notas',
+  path: '/notas',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPerfilRoute = AppPerfilRouteImport.update({
+  id: '/perfil',
+  path: '/perfil',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppRecordatoriosRoute = AppRecordatoriosRouteImport.update({
+  id: '/recordatorios',
+  path: '/recordatorios',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppTareasRoute = AppTareasRouteImport.update({
+  id: '/tareas',
+  path: '/tareas',
+  getParentRoute: () => AppRoute,
+} as any)
+const ApiPushDispatchRoute = ApiPushDispatchRouteImport.update({
+  id: '/api/push-dispatch',
+  path: '/api/push-dispatch',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiReminderActionRoute = ApiReminderActionRouteImport.update({
+  id: '/api/reminder-action',
+  path: '/api/reminder-action',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiFilesIdRoute = ApiFilesIdRouteImport.update({
+  id: '/api/files/$id',
+  path: '/api/files/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/dashboard': typeof DashboardRoute
+  '/invitacion': typeof InvitacionRoute
+  '/recuperar': typeof RecuperarRoute
+  '/restablecer': typeof RestablecerRoute
+  '/setup': typeof SetupRoute
+  '/calendario': typeof AppCalendarioRoute
+  '/configuracion': typeof AppConfiguracionRoute
+  '/dashboard': typeof AppDashboardRoute
+  '/habitos': typeof AppHabitosRoute
+  '/mi-dia': typeof AppMiDiaRoute
+  '/notas': typeof AppNotasRoute
+  '/perfil': typeof AppPerfilRoute
+  '/recordatorios': typeof AppRecordatoriosRoute
+  '/tareas': typeof AppTareasRoute
+  '/api/push-dispatch': typeof ApiPushDispatchRoute
+  '/api/reminder-action': typeof ApiReminderActionRoute
+  '/api/files/$id': typeof ApiFilesIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/dashboard': typeof DashboardRoute
+  '/invitacion': typeof InvitacionRoute
+  '/recuperar': typeof RecuperarRoute
+  '/restablecer': typeof RestablecerRoute
+  '/setup': typeof SetupRoute
+  '/calendario': typeof AppCalendarioRoute
+  '/configuracion': typeof AppConfiguracionRoute
+  '/dashboard': typeof AppDashboardRoute
+  '/habitos': typeof AppHabitosRoute
+  '/mi-dia': typeof AppMiDiaRoute
+  '/notas': typeof AppNotasRoute
+  '/perfil': typeof AppPerfilRoute
+  '/recordatorios': typeof AppRecordatoriosRoute
+  '/tareas': typeof AppTareasRoute
+  '/api/push-dispatch': typeof ApiPushDispatchRoute
+  '/api/reminder-action': typeof ApiReminderActionRoute
+  '/api/files/$id': typeof ApiFilesIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/dashboard': typeof DashboardRoute
+  '/_app': typeof AppRouteWithChildren
+  '/invitacion': typeof InvitacionRoute
+  '/recuperar': typeof RecuperarRoute
+  '/restablecer': typeof RestablecerRoute
+  '/setup': typeof SetupRoute
+  '/_app/calendario': typeof AppCalendarioRoute
+  '/_app/configuracion': typeof AppConfiguracionRoute
+  '/_app/dashboard': typeof AppDashboardRoute
+  '/_app/habitos': typeof AppHabitosRoute
+  '/_app/mi-dia': typeof AppMiDiaRoute
+  '/_app/notas': typeof AppNotasRoute
+  '/_app/perfil': typeof AppPerfilRoute
+  '/_app/recordatorios': typeof AppRecordatoriosRoute
+  '/_app/tareas': typeof AppTareasRoute
+  '/api/push-dispatch': typeof ApiPushDispatchRoute
+  '/api/reminder-action': typeof ApiReminderActionRoute
+  '/api/files/$id': typeof ApiFilesIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/dashboard'
+  fullPaths:
+    | '/'
+    | '/invitacion'
+    | '/recuperar'
+    | '/restablecer'
+    | '/setup'
+    | '/calendario'
+    | '/configuracion'
+    | '/dashboard'
+    | '/habitos'
+    | '/mi-dia'
+    | '/notas'
+    | '/perfil'
+    | '/recordatorios'
+    | '/tareas'
+    | '/api/push-dispatch'
+    | '/api/reminder-action'
+    | '/api/files/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/dashboard'
-  id: '__root__' | '/' | '/dashboard'
+  to:
+    | '/'
+    | '/invitacion'
+    | '/recuperar'
+    | '/restablecer'
+    | '/setup'
+    | '/calendario'
+    | '/configuracion'
+    | '/dashboard'
+    | '/habitos'
+    | '/mi-dia'
+    | '/notas'
+    | '/perfil'
+    | '/recordatorios'
+    | '/tareas'
+    | '/api/push-dispatch'
+    | '/api/reminder-action'
+    | '/api/files/$id'
+  id:
+    | '__root__'
+    | '/'
+    | '/_app'
+    | '/invitacion'
+    | '/recuperar'
+    | '/restablecer'
+    | '/setup'
+    | '/_app/calendario'
+    | '/_app/configuracion'
+    | '/_app/dashboard'
+    | '/_app/habitos'
+    | '/_app/mi-dia'
+    | '/_app/notas'
+    | '/_app/perfil'
+    | '/_app/recordatorios'
+    | '/_app/tareas'
+    | '/api/push-dispatch'
+    | '/api/reminder-action'
+    | '/api/files/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  DashboardRoute: typeof DashboardRoute
+  AppRoute: typeof AppRouteWithChildren
+  InvitacionRoute: typeof InvitacionRoute
+  RecuperarRoute: typeof RecuperarRoute
+  RestablecerRoute: typeof RestablecerRoute
+  SetupRoute: typeof SetupRoute
+  ApiPushDispatchRoute: typeof ApiPushDispatchRoute
+  ApiReminderActionRoute: typeof ApiReminderActionRoute
+  ApiFilesIdRoute: typeof ApiFilesIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -58,19 +259,164 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/dashboard': {
-      id: '/dashboard'
+    '/_app': {
+      id: '/_app'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/invitacion': {
+      id: '/invitacion'
+      path: '/invitacion'
+      fullPath: '/invitacion'
+      preLoaderRoute: typeof InvitacionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/recuperar': {
+      id: '/recuperar'
+      path: '/recuperar'
+      fullPath: '/recuperar'
+      preLoaderRoute: typeof RecuperarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/restablecer': {
+      id: '/restablecer'
+      path: '/restablecer'
+      fullPath: '/restablecer'
+      preLoaderRoute: typeof RestablecerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/setup': {
+      id: '/setup'
+      path: '/setup'
+      fullPath: '/setup'
+      preLoaderRoute: typeof SetupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_app/calendario': {
+      id: '/_app/calendario'
+      path: '/calendario'
+      fullPath: '/calendario'
+      preLoaderRoute: typeof AppCalendarioRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/configuracion': {
+      id: '/_app/configuracion'
+      path: '/configuracion'
+      fullPath: '/configuracion'
+      preLoaderRoute: typeof AppConfiguracionRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/dashboard': {
+      id: '/_app/dashboard'
       path: '/dashboard'
       fullPath: '/dashboard'
-      preLoaderRoute: typeof DashboardRouteImport
+      preLoaderRoute: typeof AppDashboardRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/habitos': {
+      id: '/_app/habitos'
+      path: '/habitos'
+      fullPath: '/habitos'
+      preLoaderRoute: typeof AppHabitosRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/mi-dia': {
+      id: '/_app/mi-dia'
+      path: '/mi-dia'
+      fullPath: '/mi-dia'
+      preLoaderRoute: typeof AppMiDiaRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/notas': {
+      id: '/_app/notas'
+      path: '/notas'
+      fullPath: '/notas'
+      preLoaderRoute: typeof AppNotasRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/perfil': {
+      id: '/_app/perfil'
+      path: '/perfil'
+      fullPath: '/perfil'
+      preLoaderRoute: typeof AppPerfilRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/recordatorios': {
+      id: '/_app/recordatorios'
+      path: '/recordatorios'
+      fullPath: '/recordatorios'
+      preLoaderRoute: typeof AppRecordatoriosRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/tareas': {
+      id: '/_app/tareas'
+      path: '/tareas'
+      fullPath: '/tareas'
+      preLoaderRoute: typeof AppTareasRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/api/push-dispatch': {
+      id: '/api/push-dispatch'
+      path: '/api/push-dispatch'
+      fullPath: '/api/push-dispatch'
+      preLoaderRoute: typeof ApiPushDispatchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/reminder-action': {
+      id: '/api/reminder-action'
+      path: '/api/reminder-action'
+      fullPath: '/api/reminder-action'
+      preLoaderRoute: typeof ApiReminderActionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/files/$id': {
+      id: '/api/files/$id'
+      path: '/api/files/$id'
+      fullPath: '/api/files/$id'
+      preLoaderRoute: typeof ApiFilesIdRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
 }
 
+interface AppRouteChildren {
+  AppCalendarioRoute: typeof AppCalendarioRoute
+  AppConfiguracionRoute: typeof AppConfiguracionRoute
+  AppDashboardRoute: typeof AppDashboardRoute
+  AppHabitosRoute: typeof AppHabitosRoute
+  AppMiDiaRoute: typeof AppMiDiaRoute
+  AppNotasRoute: typeof AppNotasRoute
+  AppPerfilRoute: typeof AppPerfilRoute
+  AppRecordatoriosRoute: typeof AppRecordatoriosRoute
+  AppTareasRoute: typeof AppTareasRoute
+}
+
+const AppRouteChildren: AppRouteChildren = {
+  AppCalendarioRoute: AppCalendarioRoute,
+  AppConfiguracionRoute: AppConfiguracionRoute,
+  AppDashboardRoute: AppDashboardRoute,
+  AppHabitosRoute: AppHabitosRoute,
+  AppMiDiaRoute: AppMiDiaRoute,
+  AppNotasRoute: AppNotasRoute,
+  AppPerfilRoute: AppPerfilRoute,
+  AppRecordatoriosRoute: AppRecordatoriosRoute,
+  AppTareasRoute: AppTareasRoute,
+}
+
+const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  DashboardRoute: DashboardRoute,
+  AppRoute: AppRouteWithChildren,
+  InvitacionRoute: InvitacionRoute,
+  RecuperarRoute: RecuperarRoute,
+  RestablecerRoute: RestablecerRoute,
+  SetupRoute: SetupRoute,
+  ApiPushDispatchRoute: ApiPushDispatchRoute,
+  ApiReminderActionRoute: ApiReminderActionRoute,
+  ApiFilesIdRoute: ApiFilesIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

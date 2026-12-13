@@ -1,21 +1,20 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { AuthView } from "@/views/AuthView";
+import { getMe, getSetupStatus } from "@/functions/auth";
 
 export const Route = createFileRoute("/")({
+  beforeLoad: async () => {
+    const me = await getMe();
+    if (me) throw redirect({ to: "/dashboard" });
+  },
+  loader: () => getSetupStatus(),
   head: () => ({
-    meta: [
-      { title: "LifeSync Pro — Acceso a tu centro de vida" },
-      {
-        name: "description",
-        content:
-          "Inicia sesión en LifeSync Pro y organiza entregas, hábitos, salud y recordatorios en un solo panel oscuro y elegante.",
-      },
-      { property: "og:title", content: "LifeSync Pro — Acceso a tu centro de vida" },
-      {
-        property: "og:description",
-        content: "Entregas, hábitos, pagos y alarmas visuales en un único panel violeta.",
-      },
-    ],
+    meta: [{ title: "Iniciar sesión — LifeSync" }],
   }),
-  component: AuthView,
+  component: LoginPage,
 });
+
+function LoginPage() {
+  const status = Route.useLoaderData();
+  return <AuthView needsSetup={status.needsSetup} />;
+}

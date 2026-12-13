@@ -3,6 +3,7 @@
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
+@custom-variant light (&:is(.light *));
 
 /*
  * LifeSync Pro — Design System
@@ -44,7 +45,10 @@
   --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
 }
 
-:root {
+/* ───────────── Modo oscuro (por defecto) ───────────── */
+:root,
+html.dark {
+  color-scheme: dark;
   --radius: 1rem;
   --background: oklch(0.16 0.055 300);
   --foreground: oklch(0.96 0.012 300);
@@ -57,10 +61,10 @@
   --secondary: oklch(0.3 0.07 300);
   --secondary-foreground: oklch(0.95 0.02 300);
   --muted: oklch(0.26 0.05 300);
-  --muted-foreground: oklch(0.72 0.045 300);
-  --accent: oklch(0.78 0.16 305);
+  --muted-foreground: oklch(0.74 0.045 300);
+  --accent: oklch(0.8 0.15 305);
   --accent-foreground: oklch(0.18 0.06 300);
-  --destructive: oklch(0.63 0.23 15);
+  --destructive: oklch(0.65 0.22 15);
   --destructive-foreground: oklch(0.99 0.005 300);
   --success: oklch(0.75 0.17 160);
   --warning: oklch(0.82 0.16 85);
@@ -69,22 +73,60 @@
   --input: oklch(0.35 0.07 300 / 60%);
   --ring: oklch(0.72 0.19 300);
   --glass: oklch(0.3 0.08 300 / 35%);
+  --glass-strong-from: oklch(0.35 0.09 300 / 55%);
+  --glass-strong-to: oklch(0.22 0.07 300 / 45%);
+  --text-gradient-1: oklch(0.9 0.08 300);
+  --text-gradient-2: oklch(0.78 0.18 305);
+  --text-gradient-3: oklch(0.85 0.13 275);
 
-  --gradient-aurora: radial-gradient(
-      1000px 600px at 15% -10%,
-      oklch(0.55 0.25 305 / 45%),
-      transparent 60%
-    ),
+  --gradient-aurora:
+    radial-gradient(1000px 600px at 15% -10%, oklch(0.55 0.25 305 / 45%), transparent 60%),
     radial-gradient(900px 600px at 100% 10%, oklch(0.5 0.2 275 / 40%), transparent 60%),
     radial-gradient(700px 500px at 50% 110%, oklch(0.6 0.22 330 / 30%), transparent 60%);
-  --gradient-primary: linear-gradient(
-    135deg,
-    oklch(0.62 0.24 300),
-    oklch(0.72 0.19 275)
-  );
-  --shadow-glow: 0 0 0 1px oklch(0.7 0.18 300 / 25%),
-    0 18px 50px -18px oklch(0.6 0.25 300 / 60%);
+  --gradient-primary: linear-gradient(135deg, oklch(0.62 0.24 300), oklch(0.72 0.19 275));
+  --shadow-glow: 0 0 0 1px oklch(0.7 0.18 300 / 25%), 0 18px 50px -18px oklch(0.6 0.25 300 / 60%);
   --shadow-soft: 0 20px 60px -25px oklch(0.1 0.05 300 / 80%);
+}
+
+/* ───────────── Modo claro (lavanda) ───────────── */
+html.light {
+  color-scheme: light;
+  --background: oklch(0.975 0.012 300);
+  --foreground: oklch(0.24 0.06 300);
+  --card: oklch(0.995 0.004 300);
+  --card-foreground: oklch(0.24 0.06 300);
+  --popover: oklch(0.995 0.004 300);
+  --popover-foreground: oklch(0.24 0.06 300);
+  --primary: oklch(0.55 0.23 300);
+  --primary-foreground: oklch(0.99 0.005 300);
+  --secondary: oklch(0.93 0.03 300);
+  --secondary-foreground: oklch(0.3 0.07 300);
+  --muted: oklch(0.94 0.02 300);
+  --muted-foreground: oklch(0.47 0.05 300);
+  --accent: oklch(0.5 0.21 305);
+  --accent-foreground: oklch(0.99 0.005 300);
+  --destructive: oklch(0.55 0.22 20);
+  --destructive-foreground: oklch(0.99 0.005 300);
+  --success: oklch(0.52 0.14 160);
+  --warning: oklch(0.6 0.15 65);
+  --neon: oklch(0.6 0.2 300);
+  --border: oklch(0.82 0.05 300 / 70%);
+  --input: oklch(0.85 0.04 300 / 90%);
+  --ring: oklch(0.6 0.2 300);
+  --glass: oklch(1 0 0 / 62%);
+  --glass-strong-from: oklch(1 0 0 / 85%);
+  --glass-strong-to: oklch(0.96 0.025 300 / 75%);
+  --text-gradient-1: oklch(0.45 0.2 300);
+  --text-gradient-2: oklch(0.55 0.24 310);
+  --text-gradient-3: oklch(0.5 0.2 275);
+
+  --gradient-aurora:
+    radial-gradient(1000px 600px at 15% -10%, oklch(0.85 0.1 305 / 55%), transparent 60%),
+    radial-gradient(900px 600px at 100% 10%, oklch(0.88 0.08 275 / 50%), transparent 60%),
+    radial-gradient(700px 500px at 50% 110%, oklch(0.9 0.08 330 / 45%), transparent 60%);
+  --gradient-primary: linear-gradient(135deg, oklch(0.56 0.23 300), oklch(0.6 0.2 275));
+  --shadow-glow: 0 0 0 1px oklch(0.6 0.18 300 / 18%), 0 18px 45px -22px oklch(0.5 0.2 300 / 45%);
+  --shadow-soft: 0 18px 50px -30px oklch(0.4 0.1 300 / 40%);
 }
 
 @layer base {
@@ -118,11 +160,7 @@
 }
 
 @utility glass-strong {
-  background: linear-gradient(
-    145deg,
-    oklch(0.35 0.09 300 / 55%),
-    oklch(0.22 0.07 300 / 45%)
-  );
+  background: linear-gradient(145deg, var(--glass-strong-from), var(--glass-strong-to));
   backdrop-filter: blur(26px) saturate(160%);
   border: 1px solid var(--border);
   box-shadow: var(--shadow-glow);
@@ -135,9 +173,9 @@
 @utility text-gradient {
   background-image: linear-gradient(
     100deg,
-    oklch(0.9 0.08 300),
-    oklch(0.78 0.18 305),
-    oklch(0.85 0.13 275)
+    var(--text-gradient-1),
+    var(--text-gradient-2),
+    var(--text-gradient-3)
   );
   -webkit-background-clip: text;
   background-clip: text;
@@ -176,4 +214,76 @@
 
 @utility animate-float {
   animation: float-slow 6s ease-in-out infinite;
+}
+
+/* Accesibilidad y uso táctil */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+  button,
+  [role="button"],
+  a,
+  input,
+  select,
+  textarea {
+    -webkit-tap-highlight-color: transparent;
+  }
+  input,
+  select,
+  textarea {
+    font-size: 16px; /* evita el zoom automático en iPhone */
+  }
+  @media (min-width: 768px) {
+    input,
+    select,
+    textarea {
+      font-size: 0.875rem;
+    }
+  }
+  /* Los hijos de una grilla pueden achicarse (evita desbordes horizontales en el celular) */
+  .grid > * {
+    min-width: 0;
+  }
+  select option {
+    background: var(--color-popover);
+    color: var(--color-popover-foreground);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Campo de formulario reutilizable */
+@utility field {
+  width: 100%;
+  border-radius: 0.9rem;
+  border: 1px solid var(--color-input);
+  background: color-mix(in oklch, var(--color-secondary) 35%, transparent);
+  padding: 0.65rem 0.9rem;
+  outline: none;
+  transition: border-color 0.15s;
+  color: var(--color-foreground);
+  &::placeholder {
+    color: var(--color-muted-foreground);
+  }
+  &:focus {
+    border-color: var(--color-ring);
+  }
+}
+
+@utility safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@utility pb-nav {
+  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
 }

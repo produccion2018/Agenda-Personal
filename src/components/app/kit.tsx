@@ -1,0 +1,627 @@
+import * as DialogPrimitive from "@radix-ui/react-dialog";
+import * as AlertPrimitive from "@radix-ui/react-alert-dialog";
+import { Loader2, Share2, X, type LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { cn } from "@/lib/utils";
+import { qk, useMe } from "@/lib/api";
+import { listCategories } from "@/functions/settings";
+import { RECURRENCE_LABEL, type Recurrence } from "@/lib/recurrence";
+import { WEEKDAYS_SHORT } from "@/lib/dates";
+
+/** Piezas de interfaz reutilizables de LifeSync (estética violeta / glass). */
+
+export function PageHeader({
+  title,
+  subtitle,
+  icon: Icon,
+  actions,
+}: {
+  title: string;
+  subtitle?: ReactNode;
+  icon?: LucideIcon;
+  actions?: ReactNode;
+}) {
+  return (
+    <header className="glass-strong mb-6 flex flex-wrap items-center gap-4 rounded-3xl p-5">
+      {Icon && (
+        <div className="gradient-primary grid h-12 w-12 shrink-0 place-items-center rounded-2xl glow-ring">
+          <Icon className="h-6 w-6 text-primary-foreground" />
+        </div>
+      )}
+      <div className="min-w-0 flex-1">
+        <h1 className="font-display text-2xl font-bold">{title}</h1>
+        {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
+      </div>
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+    </header>
+  );
+}
+
+export function Panel({
+  title,
+  subtitle,
+  actions,
+  children,
+  className,
+}: {
+  title?: ReactNode;
+  subtitle?: ReactNode;
+  actions?: ReactNode;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <section className={cn("glass-strong rounded-3xl p-5 sm:p-6", className)}>
+      {(title || actions) && (
+        <header className="mb-4 flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            {title && <h3 className="font-display text-lg font-semibold">{title}</h3>}
+            {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
+          </div>
+          {actions}
+        </header>
+      )}
+      {children}
+    </section>
+  );
+}
+
+export function Button({
+  variant = "primary",
+  size = "md",
+  loading,
+  className,
+  children,
+  ...props
+}: React.ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: "primary" | "ghost" | "outline" | "danger";
+  size?: "sm" | "md" | "icon";
+  loading?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      {...props}
+      disabled={props.disabled || loading}
+      className={cn(
+        "inline-flex items-center justify-center gap-2 rounded-2xl font-medium transition-all disabled:cursor-not-allowed disabled:opacity-60",
+        size === "sm" && "min-h-9 px-3 py-1.5 text-xs",
+        size === "md" && "min-h-11 px-4 py-2.5 text-sm",
+        size === "icon" && "h-10 w-10 shrink-0",
+        variant === "primary" &&
+          "gradient-primary font-semibold text-primary-foreground glow-ring hover:brightness-110",
+        variant === "ghost" && "text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
+        variant === "outline" && "border border-border bg-secondary/40 hover:bg-secondary",
+        variant === "danger" &&
+          "bg-destructive font-semibold text-destructive-foreground hover:brightness-110",
+        className,
+      )}
+    >
+      {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+      {children}
+    </button>
+  );
+}
+
+export function Field({
+  label,
+  hint,
+  error,
+  children,
+  className,
+}: {
+  label: string;
+  hint?: ReactNode;
+  error?: string | null;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <label className={cn("block", className)}>
+      <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        {label}
+      </span>
+      {children}
+      {hint && !error && <span className="mt-1 block text-xs text-muted-foreground">{hint}</span>}
+      {error && <span className="mt-1 block text-xs text-destructive">{error}</span>}
+    </label>
+  );
+}
+
+export function Toggle({
+  checked,
+  onChange,
+  label,
+  description,
+  disabled,
+}: {
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  label: string;
+  description?: ReactNode;
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+      className="flex w-full items-center justify-between gap-4 rounded-2xl px-1 py-2 text-left disabled:opacity-50"
+    >
+      <span className="min-w-0">
+        <span className="block text-sm font-medium">{label}</span>
+        {description && <span className="block text-xs text-muted-foreground">{description}</span>}
+      </span>
+      <span
+        className={cn(
+          "relative h-7 w-12 shrink-0 rounded-full border border-border transition-colors",
+          checked ? "gradient-primary" : "bg-secondary",
+        )}
+      >
+        <span
+          className={cn(
+            "absolute top-0.5 h-5.5 w-5.5 rounded-full bg-white shadow transition-[left]",
+            checked ? "left-[1.4rem]" : "left-0.5",
+          )}
+          style={{ height: 22, width: 22 }}
+        />
+      </span>
+    </button>
+  );
+}
+
+export function Spinner({ label = "Cargando…" }: { label?: string }) {
+  return (
+    <div
+      role="status"
+      className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground"
+    >
+      <Loader2 className="h-5 w-5 animate-spin text-accent" /> {label}
+    </div>
+  );
+}
+
+export function EmptyState({
+  icon: Icon,
+  title,
+  text,
+  action,
+}: {
+  icon: LucideIcon;
+  title: string;
+  text?: string;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border px-6 py-10 text-center">
+      <div className="grid h-12 w-12 place-items-center rounded-2xl bg-secondary/60">
+        <Icon className="h-6 w-6 text-accent" />
+      </div>
+      <p className="font-display font-semibold">{title}</p>
+      {text && <p className="max-w-sm text-sm text-muted-foreground">{text}</p>}
+      {action}
+    </div>
+  );
+}
+
+export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
+  return (
+    <div
+      role="alert"
+      className="rounded-2xl border border-destructive/50 bg-destructive/10 p-4 text-sm"
+    >
+      <p className="font-medium text-destructive">No se pudieron cargar los datos.</p>
+      <p className="mt-1 text-muted-foreground">
+        {error instanceof Error ? error.message : String(error)}
+      </p>
+      {onRetry && (
+        <Button size="sm" variant="outline" className="mt-3" onClick={onRetry}>
+          Reintentar
+        </Button>
+      )}
+    </div>
+  );
+}
+
+/** Ventana modal (en el celular se abre como hoja inferior). */
+export function Modal({
+  open,
+  onOpenChange,
+  title,
+  description,
+  children,
+  footer,
+  wide,
+}: {
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+  title: string;
+  description?: string;
+  children: ReactNode;
+  footer?: ReactNode;
+  wide?: boolean;
+}) {
+  return (
+    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-background/70 backdrop-blur-sm data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+        <DialogPrimitive.Content
+          className={cn(
+            "glass-strong fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] flex-col rounded-t-3xl outline-none data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom-10 sm:inset-x-auto sm:bottom-auto sm:left-1/2 sm:top-1/2 sm:w-full sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-3xl",
+            wide ? "sm:max-w-2xl" : "sm:max-w-lg",
+          )}
+          style={{ background: "var(--color-popover)" }}
+        >
+          <div className="flex items-start gap-3 border-b border-border px-5 py-4">
+            <div className="min-w-0 flex-1">
+              <DialogPrimitive.Title className="font-display text-lg font-semibold">
+                {title}
+              </DialogPrimitive.Title>
+              {description ? (
+                <DialogPrimitive.Description className="text-sm text-muted-foreground">
+                  {description}
+                </DialogPrimitive.Description>
+              ) : (
+                <DialogPrimitive.Description className="sr-only">
+                  {title}
+                </DialogPrimitive.Description>
+              )}
+            </div>
+            <DialogPrimitive.Close
+              className="grid h-9 w-9 place-items-center rounded-xl text-muted-foreground hover:bg-secondary"
+              aria-label="Cerrar"
+            >
+              <X className="h-5 w-5" />
+            </DialogPrimitive.Close>
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
+          {footer && (
+            <div className="safe-bottom flex flex-wrap justify-end gap-2 border-t border-border px-5 py-3">
+              {footer}
+            </div>
+          )}
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
+  );
+}
+
+/** Confirmación antes de acciones destructivas. */
+export function ConfirmDialog({
+  open,
+  onOpenChange,
+  title,
+  text,
+  confirmLabel = "Eliminar",
+  onConfirm,
+  loading,
+}: {
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+  title: string;
+  text?: string;
+  confirmLabel?: string;
+  onConfirm: () => void;
+  loading?: boolean;
+}) {
+  return (
+    <AlertPrimitive.Root open={open} onOpenChange={onOpenChange}>
+      <AlertPrimitive.Portal>
+        <AlertPrimitive.Overlay className="fixed inset-0 z-[60] bg-background/70 backdrop-blur-sm" />
+        <AlertPrimitive.Content
+          className="glass-strong fixed left-1/2 top-1/2 z-[60] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-3xl p-6"
+          style={{ background: "var(--color-popover)" }}
+        >
+          <AlertPrimitive.Title className="font-display text-lg font-semibold">
+            {title}
+          </AlertPrimitive.Title>
+          <AlertPrimitive.Description className="mt-2 text-sm text-muted-foreground">
+            {text ?? "Esta acción no se puede deshacer."}
+          </AlertPrimitive.Description>
+          <div className="mt-6 flex justify-end gap-2">
+            <AlertPrimitive.Cancel asChild>
+              <Button variant="outline">Cancelar</Button>
+            </AlertPrimitive.Cancel>
+            <Button variant="danger" loading={loading} onClick={onConfirm}>
+              {confirmLabel}
+            </Button>
+          </div>
+        </AlertPrimitive.Content>
+      </AlertPrimitive.Portal>
+    </AlertPrimitive.Root>
+  );
+}
+
+export function CategorySelect({
+  value,
+  onChange,
+  disabled,
+}: {
+  value: string | null;
+  onChange: (v: string | null) => void;
+  disabled?: boolean;
+}) {
+  const { data } = useQuery({ queryKey: qk.categories, queryFn: () => listCategories() });
+  return (
+    <select
+      className="field"
+      value={value ?? ""}
+      disabled={disabled}
+      onChange={(e) => onChange(e.target.value || null)}
+    >
+      <option value="">Sin categoría</option>
+      {data?.map((c) => (
+        <option key={c.id} value={c.id}>
+          {c.name}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+export type RecurrenceValue = {
+  recurrence: Recurrence;
+  recurrence_interval: number;
+  recurrence_days: number[];
+};
+
+export function RecurrenceFields({
+  value,
+  onChange,
+}: {
+  value: RecurrenceValue;
+  onChange: (v: RecurrenceValue) => void;
+}) {
+  const unit: Partial<Record<Recurrence, string>> = {
+    daily: "día(s)",
+    weekly: "semana(s)",
+    custom: "semana(s)",
+    monthly: "mes(es)",
+    yearly: "año(s)",
+  };
+  return (
+    <div className="space-y-3">
+      <select
+        className="field"
+        value={value.recurrence}
+        onChange={(e) => onChange({ ...value, recurrence: e.target.value as Recurrence })}
+        aria-label="Repetición"
+      >
+        {(Object.keys(RECURRENCE_LABEL) as Recurrence[]).map((r) => (
+          <option key={r} value={r}>
+            {RECURRENCE_LABEL[r]}
+          </option>
+        ))}
+      </select>
+      {unit[value.recurrence] && (
+        <div className="flex items-center gap-2 text-sm">
+          <span className="text-muted-foreground">Cada</span>
+          <input
+            type="number"
+            min={1}
+            max={365}
+            className="field w-20"
+            value={value.recurrence_interval}
+            onChange={(e) =>
+              onChange({ ...value, recurrence_interval: Math.max(1, Number(e.target.value) || 1) })
+            }
+            aria-label="Intervalo"
+          />
+          <span className="text-muted-foreground">{unit[value.recurrence]}</span>
+        </div>
+      )}
+      {value.recurrence === "custom" && (
+        <WeekdayPicker
+          value={value.recurrence_days}
+          onChange={(d) => onChange({ ...value, recurrence_days: d })}
+        />
+      )}
+    </div>
+  );
+}
+
+export function WeekdayPicker({
+  value,
+  onChange,
+}: {
+  value: number[];
+  onChange: (v: number[]) => void;
+}) {
+  const order = [1, 2, 3, 4, 5, 6, 0];
+  return (
+    <div className="flex flex-wrap gap-1.5" role="group" aria-label="Días de la semana">
+      {order.map((d) => {
+        const on = value.includes(d);
+        return (
+          <button
+            key={d}
+            type="button"
+            aria-pressed={on}
+            onClick={() => onChange(on ? value.filter((x) => x !== d) : [...value, d].sort())}
+            className={cn(
+              "h-10 min-w-11 rounded-xl border border-border px-2 text-xs font-semibold",
+              on
+                ? "gradient-primary text-primary-foreground"
+                : "bg-secondary/40 text-muted-foreground",
+            )}
+          >
+            {WEEKDAYS_SHORT[d]}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export type ShareValue = { enabled: boolean; permission: "view" | "edit" };
+
+/** Control para compartir un elemento con la otra persona (solo lo ve el dueño). */
+export function ShareControl({
+  value,
+  onChange,
+}: {
+  value: ShareValue;
+  onChange: (v: ShareValue) => void;
+}) {
+  const { data: me } = useMe();
+  if (!me?.partner) {
+    return (
+      <p className="text-xs text-muted-foreground">
+        Cuando la otra persona tenga cuenta vas a poder compartir este elemento.
+      </p>
+    );
+  }
+  return (
+    <div className="rounded-2xl border border-border bg-secondary/20 p-3">
+      <Toggle
+        checked={value.enabled}
+        onChange={(enabled) => onChange({ ...value, enabled })}
+        label={`Compartir con ${me.partner.name}`}
+        description="Privado por defecto. Solo se comparte si lo activás."
+      />
+      {value.enabled && (
+        <div className="mt-2 flex gap-2">
+          {(["view", "edit"] as const).map((p) => (
+            <button
+              key={p}
+              type="button"
+              onClick={() => onChange({ ...value, permission: p })}
+              className={cn(
+                "flex-1 rounded-xl border border-border px-3 py-2 text-xs font-medium",
+                value.permission === p
+                  ? "gradient-primary text-primary-foreground"
+                  : "bg-secondary/40",
+              )}
+            >
+              {p === "view" ? "Solo ver" : "Puede editar"}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Insignia que indica si un elemento es compartido. */
+export function ShareBadge({
+  item,
+}: {
+  item: {
+    is_owner: boolean;
+    owner_name: string;
+    shared_out: string | null;
+    my_permission: string | null;
+  };
+}) {
+  if (!item.is_owner) {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-accent">
+        <Share2 className="h-3 w-3" /> De {item.owner_name}
+        {item.my_permission === "view" ? " · ver" : ""}
+      </span>
+    );
+  }
+  if (item.shared_out) {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-accent">
+        <Share2 className="h-3 w-3" /> Compartido
+      </span>
+    );
+  }
+  return null;
+}
+
+export function ProgressBar({ value, className }: { value: number; className?: string }) {
+  return (
+    <div
+      className={cn("h-2 w-full overflow-hidden rounded-full bg-secondary", className)}
+      role="progressbar"
+      aria-valuenow={value}
+      aria-valuemin={0}
+      aria-valuemax={100}
+    >
+      <div
+        className="gradient-primary h-full rounded-full transition-[width] duration-500"
+        style={{ width: `${Math.max(0, Math.min(100, value))}%` }}
+      />
+    </div>
+  );
+}
+
+export function SegmentedTabs<T extends string>({
+  value,
+  onChange,
+  options,
+}: {
+  value: T;
+  onChange: (v: T) => void;
+  options: { value: T; label: string; count?: number }[];
+}) {
+  return (
+    <div className="flex gap-1 overflow-x-auto rounded-2xl bg-secondary/40 p-1" role="tablist">
+      {options.map((o) => (
+        <button
+          key={o.value}
+          role="tab"
+          aria-selected={value === o.value}
+          onClick={() => onChange(o.value)}
+          className={cn(
+            "flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-medium transition-colors",
+            value === o.value
+              ? "gradient-primary text-primary-foreground"
+              : "text-muted-foreground hover:text-foreground",
+          )}
+        >
+          {o.label}
+          {o.count !== undefined && (
+            <span
+              className={cn(
+                "rounded-full px-1.5 text-[11px]",
+                value === o.value ? "bg-white/20" : "bg-secondary",
+              )}
+            >
+              {o.count}
+            </span>
+          )}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export const ALERT_OPTIONS: { value: number | null; label: string }[] = [
+  { value: null, label: "Sin aviso" },
+  { value: 0, label: "A la hora exacta" },
+  { value: 5, label: "5 minutos antes" },
+  { value: 10, label: "10 minutos antes" },
+  { value: 15, label: "15 minutos antes" },
+  { value: 30, label: "30 minutos antes" },
+  { value: 60, label: "1 hora antes" },
+  { value: 120, label: "2 horas antes" },
+  { value: 1440, label: "1 día antes" },
+];
+
+export function AlertSelect({
+  value,
+  onChange,
+}: {
+  value: number | null;
+  onChange: (v: number | null) => void;
+}) {
+  return (
+    <select
+      className="field"
+      value={value === null ? "" : String(value)}
+      onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))}
+    >
+      {ALERT_OPTIONS.map((o) => (
+        <option key={String(o.value)} value={o.value === null ? "" : String(o.value)}>
+          {o.label}
+        </option>
+      ))}
+    </select>
+  );
+}
