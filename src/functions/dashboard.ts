@@ -115,7 +115,85 @@ export const getDashboard = createServerFn({ method: "GET" }).handler(async () =
     loadRoutines(me.id, today),
   ]);
 
+  // Recordatorios sueltos (no los generados por tareas/eventos/hábitos) de hoy y mañana
+  const dayReminders = await query<{
+    id: string;
+    title: string;
+    effective_at: string;
+    is_alarm: boolean;
+  }>(
+    `SELECT r.id, r.title, coalesce(r.snoozed_until, r.remind_at) AS effective_at, r.is_alarm
+       FROM reminders r
+      WHERE (r.owner_id = $1 OR ${sharedWithClause("reminder", "$1", "r")}) AND r.status = 'active'
+        AND r.source_type IS NULL
+        AND (coalesce(r.snoozed_until, r.remind_at) AT TIME ZONE $2)::date BETWEEN $3::date AND $4::date
+      ORDER BY coalesce(r.snoozed_until, r.remind_at) LIMIT 50`,
+    [me.id, tz, today, addDays(today, 1)],
+  );
+
   // Ocurrencias de eventos de los próximos 7 días
+  const allOccurrences = events.flatMap((e) =>
+    expandDates(
+      e.start_date,
+      {
+        recurrence: e.recurrence,
+        interval: e.recurrence_interval,
+        days: e.recurrence_days,
+        until: e.recurrence_until,
+      },
+      today,
+      horizon,
+    ).map((date) => ({ ...e, date })),
+  );
+
+  /** Lo que hay cada día (hoy y mañana): tareas, eventos y recordatorios en orden horario. */
+  type AgendaItem = {
+    kind: "task" | "event" | "reminder";
+    id: string;
+    title: string;
+    time: string | null;
+    detail: string | null;
+    owner: string | null;
+    priority?: string;
+  };
+  const agendaFor = (date: string): AgendaItem[] => {
+    const items: AgendaItem[] = [
+      ...allOccurrences
+        .filter((o) => o.date === date)
+        .map((o) => ({
+          kind: "event" as const,
+          id: o.id,
+          title: o.title,
+          time: o.all_day ? null : o.start_time,
+          detail: o.location,
+          owner: o.is_owner ? null : o.owner_name,
+        })),
+      ...openTasks
+        .filter((t) => t.due_date === date)
+        .map((t) => ({
+          kind: "task" as const,
+          id: t.id,
+          title: t.title,
+          time: t.due_time ? t.due_time.slice(0, 5) : null,
+          detail: null,
+          owner: t.is_owner ? null : t.owner_name,
+          priority: t.priority,
+        })),
+      ...dayReminders
+        .filter((r) => partsInTz(new Date(r.effective_at), tz).date === date)
+        .map((r) => ({
+          kind: "reminder" as const,
+          id: r.id,
+          title: r.title,
+          time: partsInTz(new Date(r.effective_at), tz).time,
+          detail: r.is_alarm ? "Alarma" : null,
+          owner: null,
+        })),
+    ];
+    // Primero lo de todo el día, después por hora
+    return items.sort((a, b) => (a.time ?? "").localeCompare(b.time ?? ""));
+  };
+
   const occurrences = events
     .flatMap((e) =>
       expandDates(
@@ -174,6 +252,7 @@ export const getDashboard = createServerFn({ method: "GET" }).handler(async () =
       habitDone,
     },
     events: occurrences,
+    agenda: { today: agendaFor(today), tomorrow: agendaFor(addDays(today, 1)) },
     reminders,
     notes,
     unread: unread?.n ?? 0,

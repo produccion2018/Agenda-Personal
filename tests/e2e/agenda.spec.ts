@@ -439,6 +439,11 @@ test("celular: navegación inferior, menú y sin desbordes horizontales", async 
     );
     expect(overflow, `desborde en ${path}`).toBeLessThanOrEqual(0);
   }
+  // Agenda del día visible en el panel: hoy y mañana
+  await p2.goto("/dashboard");
+  await expect(p2.getByRole("region", { name: "Tu agenda" })).toContainText("Hoy tenés");
+  await p2.getByRole("tab", { name: /Mañana/ }).click();
+  await expect(p2.getByRole("region", { name: "Tu agenda" })).toContainText("Mañana tenés");
   // Instalar la app: aviso destacado y botón siempre visible para la persona invitada
   await p2.goto("/dashboard");
   await expect(p2.getByRole("region", { name: "Instalar la app" })).toBeVisible();

@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
   AlertTriangle,
+  Bell,
   BellPlus,
   CalendarDays,
   CalendarPlus,
@@ -14,7 +15,8 @@ import {
 } from "lucide-react";
 import { getDashboard } from "@/functions/dashboard";
 import { qk, SYNC_MS, useMe } from "@/lib/api";
-import { formatLong, greeting, partsInTz, relativeDay } from "@/lib/dates";
+import { addDays, formatLong, greeting, partsInTz, relativeDay } from "@/lib/dates";
+import { cn } from "@/lib/utils";
 import { EnergyMeter } from "@/components/EnergyMeter";
 import { ProjectTasks } from "@/components/ProjectTasks";
 import { HabitTracker } from "@/components/HabitTracker";
@@ -84,10 +86,24 @@ export function DashboardView() {
   const weekTotal = week.tasksTotal + week.habitExpected;
   const weekPct = weekTotal ? Math.round(((week.tasksDone + week.habitDone) / weekTotal) * 100) : 0;
 
+  const countText = (items: AgendaItems) => {
+    const n = (k: string) => items.filter((i) => i.kind === k).length;
+    const parts = [
+      n("task") ? `${n("task")} ${n("task") === 1 ? "tarea" : "tareas"}` : null,
+      n("event") ? `${n("event")} ${n("event") === 1 ? "evento" : "eventos"}` : null,
+      n("reminder")
+        ? `${n("reminder")} ${n("reminder") === 1 ? "recordatorio" : "recordatorios"}`
+        : null,
+    ].filter(Boolean) as string[];
+    return parts.length > 1
+      ? `${parts.slice(0, -1).join(", ")} y ${parts.at(-1)}`
+      : (parts[0] ?? "");
+  };
   const nextEvent = data.events[0];
   const summary = [
     tasks.today.length ? `${tasks.today.length} tarea(s) para hoy` : null,
     tasks.overdue.length ? `${tasks.overdue.length} vencida(s)` : null,
+    data.agenda.tomorrow.length ? `mañana: ${countText(data.agenda.tomorrow)}` : null,
     nextEvent
       ? `próximo: ${nextEvent.title} ${relativeDay(nextEvent.date, data.today).toLowerCase()}${nextEvent.start_time && !nextEvent.all_day ? ` a las ${nextEvent.start_time}` : ""}`
       : null,
@@ -148,6 +164,8 @@ export function DashboardView() {
           ))}
         </div>
       </header>
+
+      <DayAgenda today={data.today} agenda={data.agenda} countText={countText} />
 
       <div className="mb-4 grid grid-cols-4 gap-2 sm:mb-6 sm:gap-3">
         {QUICK.map(({ to, search, label, icon, tone }) => (
@@ -321,5 +339,101 @@ export function DashboardView() {
         </div>
       </div>
     </>
+  );
+}
+
+type AgendaItems = Awaited<ReturnType<typeof getDashboard>>["agenda"]["today"];
+
+const KIND = {
+  task: { icon: CheckCircle2, label: "Tarea", to: "/tareas", color: "text-primary" },
+  event: { icon: CalendarDays, label: "Evento", to: "/calendario", color: "text-accent" },
+  reminder: { icon: Bell, label: "Recordatorio", to: "/recordatorios", color: "text-pink-400" },
+} as const;
+
+/** "Hoy tenés… / Mañana tenés…": todo lo agendado de un vistazo, en orden horario. */
+function DayAgenda({
+  today,
+  agenda,
+  countText,
+}: {
+  today: string;
+  agenda: { today: AgendaItems; tomorrow: AgendaItems };
+  countText: (items: AgendaItems) => string;
+}) {
+  const [day, setDay] = useState<"today" | "tomorrow">("today");
+  const items = agenda[day];
+  const label = day === "today" ? "Hoy" : "Mañana";
+  const date = day === "today" ? today : addDays(today, 1);
+  return (
+    <section
+      className="card-premium animate-rise mb-4 rounded-3xl p-4 sm:mb-6 sm:p-6"
+      aria-label="Tu agenda"
+    >
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <h2 className="min-w-0 flex-1 font-display text-lg font-semibold">
+          {label} tenés{" "}
+          <span className="text-gradient">{items.length ? countText(items) : "el día libre"}</span>
+          <span className="block text-xs font-normal text-muted-foreground first-letter:uppercase">
+            {formatLong(date)}
+          </span>
+        </h2>
+        <div className="flex gap-1 rounded-2xl bg-secondary/40 p-1" role="tablist">
+          {(["today", "tomorrow"] as const).map((d) => (
+            <button
+              key={d}
+              role="tab"
+              aria-selected={day === d}
+              onClick={() => setDay(d)}
+              className={cn(
+                "min-h-9 rounded-xl px-3 text-sm font-medium",
+                day === d ? "gradient-primary text-primary-foreground" : "text-muted-foreground",
+              )}
+            >
+              {d === "today"
+                ? `Hoy (${agenda.today.length})`
+                : `Mañana (${agenda.tomorrow.length})`}
+            </button>
+          ))}
+        </div>
+      </div>
+      {items.length === 0 ? (
+        <p className="rounded-2xl border border-dashed border-border px-4 py-5 text-center text-sm text-muted-foreground">
+          No hay tareas, eventos ni recordatorios para {label.toLowerCase()}.
+        </p>
+      ) : (
+        <ul className="space-y-2">
+          {items.map((i) => {
+            const k = KIND[i.kind];
+            return (
+              <li key={`${i.kind}-${i.id}`}>
+                <Link
+                  to={k.to}
+                  search={{ open: i.id } as never}
+                  className="glass flex items-center gap-3 rounded-2xl px-3 py-2.5 hover:bg-secondary/40"
+                >
+                  <span className="w-12 shrink-0 text-center font-display text-sm font-bold tabular-nums">
+                    {i.time ?? (
+                      <span className="text-[10px] font-medium text-muted-foreground">
+                        Todo el día
+                      </span>
+                    )}
+                  </span>
+                  <k.icon className={cn("h-4 w-4 shrink-0", k.color)} aria-hidden />
+                  <div className="min-w-0 flex-1">
+                    <p className="break-words text-sm font-medium">{i.title}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {k.label}
+                      {i.kind === "task" && i.priority === "alta" ? " · prioridad alta" : ""}
+                      {i.detail ? ` · ${i.detail}` : ""}
+                      {i.owner ? ` · de ${i.owner}` : ""}
+                    </p>
+                  </div>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
   );
 }
