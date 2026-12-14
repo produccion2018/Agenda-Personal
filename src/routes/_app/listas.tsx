@@ -45,7 +45,7 @@ import {
 import { deleteFile, uploadFile } from "@/functions/files";
 import { errorMessage, useAction, useMe } from "@/lib/api";
 import { blobToBase64, fileUrl, formatDuration } from "@/lib/files";
-import { formatDate, formatInstant, partsInTz, todayInTz, zonedToUtc } from "@/lib/dates";
+import { formatDate, formatInstant, partsInTz, todayInTz, zonedToUtc, localTz } from "@/lib/dates";
 import {
   BAG_TYPES,
   LIST_CATEGORIES,
@@ -73,6 +73,7 @@ import {
   ErrorState,
   Field,
   Modal,
+  NumberInput,
   PageHeader,
   Panel,
   ProgressBar,
@@ -336,9 +337,11 @@ function ListForm({
     ...t0,
   });
   const [special, setSpecial] = useState((t0.special ?? []).join("\n"));
+  // La ropa acompaña a los días hasta que la persona la cambie a mano
+  const [clothesTouched, setClothesTouched] = useState(Boolean(list?.trip?.clothes));
+  const setDays = (n: number) =>
+    setTrip((t) => ({ ...t, days: n, ...(clothesTouched ? {} : { clothes: Math.min(60, n) }) }));
   const isTrip = category === "viaje";
-  const num = (v: string, min: number, max: number) =>
-    Math.max(min, Math.min(max, Math.round(Number(v) || min)));
 
   const payload = () => ({
     title,
@@ -434,7 +437,7 @@ function ListForm({
         {isTrip && (
           <fieldset className="space-y-3 rounded-2xl border border-border p-3">
             <legend className="px-1 text-sm font-semibold">Datos del viaje</legend>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Destino">
                 <input
                   className="field"
@@ -443,14 +446,19 @@ function ListForm({
                   maxLength={120}
                 />
               </Field>
-              <Field label="Días">
-                <input
-                  className="field"
-                  type="number"
+              <Field label="Días" hint="Tocá un número rápido o usá − / +">
+                <NumberInput
                   min={1}
                   max={60}
                   value={trip.days ?? 5}
-                  onChange={(e) => setTrip({ ...trip, days: num(e.target.value, 1, 60) })}
+                  onChange={setDays}
+                  aria-label="Días"
+                />
+                <QuickPicks
+                  values={[3, 5, 7, 10, 15]}
+                  current={trip.days}
+                  onPick={setDays}
+                  suffix="días"
                 />
               </Field>
               <Field label="Clima">
@@ -467,14 +475,18 @@ function ListForm({
                   <option value="variable">Variable</option>
                 </select>
               </Field>
-              <Field label="Cantidad de maletas">
-                <input
-                  className="field"
-                  type="number"
+              <Field label="Cantidad de maletas" hint="0 si no llevás">
+                <NumberInput
                   min={0}
                   max={10}
                   value={trip.bags ?? 1}
-                  onChange={(e) => setTrip({ ...trip, bags: num(e.target.value, 0, 10) })}
+                  aria-label="Cantidad de maletas"
+                  onChange={(n) => setTrip({ ...trip, bags: n })}
+                />
+                <QuickPicks
+                  values={[0, 1, 2, 3]}
+                  current={trip.bags}
+                  onPick={(n) => setTrip({ ...trip, bags: n })}
                 />
               </Field>
               <Field label="Tipo de maleta">
@@ -492,24 +504,30 @@ function ListForm({
                   ))}
                 </select>
               </Field>
-              <Field label="Mudas de ropa">
-                <input
-                  className="field"
-                  type="number"
+              <Field label="Mudas de ropa" hint="Cambios completos. Se ajusta solo a los días">
+                <NumberInput
                   min={1}
                   max={60}
                   value={trip.clothes ?? 5}
-                  onChange={(e) => setTrip({ ...trip, clothes: num(e.target.value, 1, 60) })}
+                  aria-label="Mudas de ropa"
+                  onChange={(n) => {
+                    setClothesTouched(true);
+                    setTrip({ ...trip, clothes: n });
+                  }}
                 />
               </Field>
-              <Field label="Pares de zapatos">
-                <input
-                  className="field"
-                  type="number"
+              <Field label="Pares de zapatos" hint="Contando los puestos">
+                <NumberInput
                   min={1}
                   max={10}
                   value={trip.shoes ?? 2}
-                  onChange={(e) => setTrip({ ...trip, shoes: num(e.target.value, 1, 10) })}
+                  aria-label="Pares de zapatos"
+                  onChange={(n) => setTrip({ ...trip, shoes: n })}
+                />
+                <QuickPicks
+                  values={[1, 2, 3, 4]}
+                  current={trip.shoes}
+                  onPick={(n) => setTrip({ ...trip, shoes: n })}
                 />
               </Field>
             </div>
@@ -544,6 +562,44 @@ function ListForm({
   );
 }
 
+/** Botones de elección rápida para números frecuentes. */
+function QuickPicks({
+  values,
+  current,
+  onPick,
+  suffix,
+}: {
+  values: number[];
+  current: number | undefined;
+  onPick: (n: number) => void;
+  suffix?: string;
+}) {
+  return (
+    <div className="mt-2 flex flex-wrap gap-1.5">
+      {values.map((v) => (
+        <button
+          key={v}
+          type="button"
+          onClick={(e) => {
+            e.preventDefault();
+            onPick(v);
+          }}
+          aria-pressed={current === v}
+          aria-label={`${v}${suffix ? ` ${suffix}` : ""}`}
+          className={cn(
+            "min-h-9 min-w-9 rounded-xl border border-border px-2.5 text-sm font-medium",
+            current === v
+              ? "gradient-primary text-primary-foreground"
+              : "bg-secondary/40 hover:bg-secondary",
+          )}
+        >
+          {v}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 // ───────────────────────── Detalle de una lista ─────────────────────────
 
 type Filter = "todos" | "pendientes" | "completados";
@@ -552,7 +608,7 @@ function ListDetail({ id, focusItem }: { id: string; focusItem?: string }) {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const { data: me } = useMe();
-  const tz = me?.prefs.timezone ?? "UTC";
+  const tz = me?.prefs.timezone ?? localTz();
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: listKey(id),
     queryFn: () => getList({ data: { id } }),

@@ -5,7 +5,7 @@ import { Bell, BellRing, Info, Plus } from "lucide-react";
 import { z } from "zod";
 import { listReminders, type Reminder } from "@/functions/reminders";
 import { qk, SYNC_MS, useMe } from "@/lib/api";
-import { formatInstant } from "@/lib/dates";
+import { formatInstant, localTz } from "@/lib/dates";
 import { ReminderEditor, ReminderRow } from "@/components/LifeReminders";
 import {
   Button,
@@ -127,7 +127,11 @@ function RemindersPage() {
                 </span>
                 <span className="min-w-0 flex-1 break-words">{h.title}</span>
                 <span className="shrink-0 text-xs text-muted-foreground">
-                  {formatInstant(h.created_at, me?.prefs.timezone ?? "UTC", me?.prefs.date_format)}
+                  {formatInstant(
+                    h.created_at,
+                    me?.prefs.timezone ?? localTz(),
+                    me?.prefs.date_format,
+                  )}
                 </span>
               </li>
             ))}

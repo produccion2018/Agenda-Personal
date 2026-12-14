@@ -25,7 +25,7 @@ import {
   type TaskStatus,
 } from "@/functions/tasks";
 import { qk, useAction, useMe } from "@/lib/api";
-import { formatTime, relativeDay, todayInTz } from "@/lib/dates";
+import { formatTime, relativeDay, todayInTz, localTz } from "@/lib/dates";
 import { RECURRENCE_LABEL, type Recurrence } from "@/lib/recurrence";
 import { cn } from "@/lib/utils";
 import {
@@ -70,7 +70,7 @@ export function TaskRow({
   compact?: boolean;
 }) {
   const { data: me } = useMe();
-  const today = todayInTz(me?.prefs.timezone ?? "UTC");
+  const today = todayInTz(me?.prefs.timezone ?? localTz());
   const [menu, setMenu] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [expanded, setExpanded] = useState(false);

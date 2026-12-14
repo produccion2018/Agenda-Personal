@@ -7,7 +7,7 @@ import { deleteNote, saveNote, toggleNoteFavorite, type Note } from "@/functions
 import { deleteFile, uploadFile } from "@/functions/files";
 import { errorMessage, qk, useAction, useMe } from "@/lib/api";
 import { blobToBase64, fileUrl, formatDuration } from "@/lib/files";
-import { formatInstant, partsInTz } from "@/lib/dates";
+import { formatInstant, partsInTz, localTz } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import {
   Button,
@@ -209,7 +209,7 @@ export function NoteCard({ note, onEdit }: { note: Note; onEdit: (n: Note) => vo
         )}
         {note.note_date && <span>📅 {note.note_date}</span>}
         <span>
-          {formatInstant(note.updated_at, me?.prefs.timezone ?? "UTC", me?.prefs.date_format)}
+          {formatInstant(note.updated_at, me?.prefs.timezone ?? localTz(), me?.prefs.date_format)}
         </span>
         <ShareBadge item={note} />
         {note.is_owner && (
@@ -449,7 +449,7 @@ export function QuickNotes({
   );
   const recorder = useVoiceRecorder(async (blob, ms) => {
     try {
-      const now = partsInTz(new Date(), me?.prefs.timezone ?? "UTC");
+      const now = partsInTz(new Date(), me?.prefs.timezone ?? localTz());
       const res = await saveNote({
         data: {
           title: `Nota de voz ${now.date} ${now.time}`,

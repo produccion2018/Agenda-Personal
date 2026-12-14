@@ -10,7 +10,7 @@ import {
   type AppNotification,
 } from "@/functions/settings";
 import { qk, SYNC_MS, useAction, useMe } from "@/lib/api";
-import { formatInstant } from "@/lib/dates";
+import { formatInstant, localTz } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import { fileUrl } from "@/lib/files";
 import { playSound, unlockAudio, vibrate } from "@/lib/sounds";
@@ -175,7 +175,11 @@ export function NotificationList({
                 <p className="text-sm font-semibold">{n.title}</p>
                 {n.body && <p className="line-clamp-2 text-xs text-muted-foreground">{n.body}</p>}
                 <p className="mt-1 text-[11px] text-muted-foreground">
-                  {formatInstant(n.created_at, me?.prefs.timezone ?? "UTC", me?.prefs.date_format)}
+                  {formatInstant(
+                    n.created_at,
+                    me?.prefs.timezone ?? localTz(),
+                    me?.prefs.date_format,
+                  )}
                 </p>
               </div>
               {!n.read_at && (

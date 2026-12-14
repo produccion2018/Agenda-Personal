@@ -53,7 +53,7 @@ import {
   pushSupported,
   enablePushNotifications,
 } from "@/lib/push";
-import { formatInstant, isValidTimeZone } from "@/lib/dates";
+import { formatInstant, isValidTimeZone, localTz } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import {
   Button,
@@ -1077,7 +1077,7 @@ function UsersTab() {
                     {state} ·{" "}
                     {formatInstant(
                       i.created_at,
-                      me?.prefs.timezone ?? "UTC",
+                      me?.prefs.timezone ?? localTz(),
                       me?.prefs.date_format,
                     )}
                   </span>

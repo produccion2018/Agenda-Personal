@@ -182,3 +182,12 @@ export function greeting(time: string) {
   if (h < 20) return "Buenas tardes";
   return "Buenas noches";
 }
+
+/** Zona horaria del dispositivo (respaldo mientras no se conocen las preferencias de la cuenta). */
+export function localTz() {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || "America/Argentina/Buenos_Aires";
+  } catch {
+    return "America/Argentina/Buenos_Aires";
+  }
+}

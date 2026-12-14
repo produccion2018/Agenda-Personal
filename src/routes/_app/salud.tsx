@@ -20,7 +20,7 @@ import {
   type Measurement,
 } from "@/functions/health";
 import { qk, useAction, useMe } from "@/lib/api";
-import { formatInstant, partsInTz, todayInTz, zonedToUtc } from "@/lib/dates";
+import { formatInstant, partsInTz, todayInTz, zonedToUtc, localTz } from "@/lib/dates";
 import { average, classify, formatValue, KIND_INFO, toCsv, type Level } from "@/lib/health";
 import { cn } from "@/lib/utils";
 import {
@@ -54,7 +54,7 @@ const LEVEL_CLASS: Record<Level, string> = {
 
 function HealthPage() {
   const { data: me } = useMe();
-  const tz = me?.prefs.timezone ?? "UTC";
+  const tz = me?.prefs.timezone ?? localTz();
   const [kind, setKind] = useState<HealthKind>("presion");
   const [days, setDays] = useState<"30" | "90" | "365">("30");
   const [editing, setEditing] = useState<Measurement | null>(null);

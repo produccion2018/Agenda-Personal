@@ -8,7 +8,7 @@ import { changeEmail, getProfile, updateProfile } from "@/functions/settings";
 import { deleteFile, uploadFile } from "@/functions/files";
 import { errorMessage, qk, useAction, useMe } from "@/lib/api";
 import { blobToBase64, resizeImage } from "@/lib/files";
-import { formatInstant } from "@/lib/dates";
+import { formatInstant, localTz } from "@/lib/dates";
 import { Avatar } from "@/components/Sidebar";
 import { PasswordInput } from "@/views/AuthView";
 import { Button, ErrorState, Field, PageHeader, Panel, Spinner } from "@/components/app/kit";
@@ -267,7 +267,7 @@ function ProfilePage() {
                     Inició:{" "}
                     {formatInstant(
                       s.created_at,
-                      me?.prefs.timezone ?? "UTC",
+                      me?.prefs.timezone ?? localTz(),
                       me?.prefs.date_format,
                     )}
                   </p>

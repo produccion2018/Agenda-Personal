@@ -27,7 +27,7 @@ import {
   type WorkspaceRow,
 } from "@/functions/platform";
 import { useAction, useMe } from "@/lib/api";
-import { formatDate, formatInstant, todayInTz, addMonths } from "@/lib/dates";
+import { formatDate, formatInstant, todayInTz, addMonths, localTz } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import {
   Button,
@@ -35,6 +35,7 @@ import {
   ErrorState,
   Field,
   Modal,
+  NumberInput,
   PageHeader,
   Panel,
   SegmentedTabs,
@@ -143,19 +144,19 @@ function AdminPage() {
         <WorkspaceList
           rows={data.workspaces}
           onOpen={setSelected}
-          tz={me?.prefs.timezone ?? "UTC"}
+          tz={me?.prefs.timezone ?? localTz()}
         />
       ) : tab === "planes" ? (
         <PlansTab plans={data.plans} />
       ) : (
-        <ActivityTab tz={me?.prefs.timezone ?? "UTC"} />
+        <ActivityTab tz={me?.prefs.timezone ?? localTz()} />
       )}
       {selected && data && (
         <WorkspaceModal
           id={selected}
           plans={data.plans}
           onClose={() => setSelected(null)}
-          tz={me?.prefs.timezone ?? "UTC"}
+          tz={me?.prefs.timezone ?? localTz()}
         />
       )}
       {creating && data && (
@@ -379,23 +380,19 @@ function WorkspaceFields({
       />
       <div className="grid grid-cols-2 gap-3">
         <Field label="Máx. usuarios">
-          <input
-            className="field"
-            type="number"
+          <NumberInput
             min={1}
             max={500}
             value={form.max_users}
-            onChange={(e) => set("max_users", Number(e.target.value))}
+            onChange={(n) => set("max_users", n)}
           />
         </Field>
         <Field label="Máx. dispositivos por persona">
-          <input
-            className="field"
-            type="number"
+          <NumberInput
             min={1}
             max={50}
             value={form.max_devices}
-            onChange={(e) => set("max_devices", Number(e.target.value))}
+            onChange={(n) => set("max_devices", n)}
           />
         </Field>
       </div>
@@ -1113,33 +1110,27 @@ function PlansTab({ plans }: { plans: Plan[] }) {
               </select>
             </Field>
             <Field label="Usuarios">
-              <input
-                className="field"
-                type="number"
+              <NumberInput
                 min={1}
                 max={500}
                 value={form.max_users}
-                onChange={(e) => setForm({ ...form, max_users: Number(e.target.value) })}
+                onChange={(n) => setForm({ ...form, max_users: n })}
               />
             </Field>
             <Field label="Dispositivos por persona">
-              <input
-                className="field"
-                type="number"
+              <NumberInput
                 min={1}
                 max={50}
                 value={form.max_devices}
-                onChange={(e) => setForm({ ...form, max_devices: Number(e.target.value) })}
+                onChange={(n) => setForm({ ...form, max_devices: n })}
               />
             </Field>
             <Field label="Días de prueba">
-              <input
-                className="field"
-                type="number"
+              <NumberInput
                 min={0}
                 max={365}
                 value={form.trial_days}
-                onChange={(e) => setForm({ ...form, trial_days: Number(e.target.value) })}
+                onChange={(n) => setForm({ ...form, trial_days: n })}
               />
             </Field>
           </div>

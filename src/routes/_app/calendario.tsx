@@ -27,6 +27,7 @@ import {
   startOfWeek,
   todayInTz,
   WEEKDAYS_SHORT,
+  localTz,
 } from "@/lib/dates";
 import { expandDates, type Recurrence } from "@/lib/recurrence";
 import { cn } from "@/lib/utils";
@@ -86,12 +87,17 @@ function CalendarPage() {
   const search = Route.useSearch();
   const navigate = useNavigate();
   const { data: me } = useMe();
-  const tz = me?.prefs.timezone ?? "UTC";
+  const tz = me?.prefs.timezone ?? localTz();
   const weekStartsOn = me?.prefs.week_starts_on ?? 1;
   const today = todayInTz(tz);
   const [view, setView] = useState<CalView>("mes");
   const [cursor, setCursor] = useState(today);
   const [selected, setSelected] = useState(today);
+  // Si la zona horaria de la cuenta llega después (o cambia), el calendario se ubica en el "hoy" correcto
+  useEffect(() => {
+    setCursor(today);
+    setSelected(today);
+  }, [today]);
   const [editing, setEditing] = useState<CalendarEvent | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
   const [newDate, setNewDate] = useState<string | undefined>();
@@ -584,7 +590,7 @@ export function EventEditor({
   defaultDate?: string;
 }) {
   const { data: me } = useMe();
-  const today = todayInTz(me?.prefs.timezone ?? "UTC");
+  const today = todayInTz(me?.prefs.timezone ?? localTz());
   const make = (): EventDraft => ({
     id: event?.id,
     title: event?.title ?? "",

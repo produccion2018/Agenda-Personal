@@ -547,8 +547,17 @@ test("listas: plantilla de viaje, agregar, editar, marcar, recordatorio, audio, 
   await page.goto("/listas");
   await page.getByRole("button", { name: /Preparar viaje/ }).click();
   await page.getByLabel("Destino").fill("Bariloche");
+  // Los números se pueden borrar y reescribir; la ropa acompaña a los días
+  const days = page.getByLabel("Días", { exact: true });
+  await days.fill("");
+  await expect(days).toHaveValue("");
+  await days.pressSequentially("12");
+  await expect(page.getByLabel("Mudas de ropa")).toHaveValue("12");
+  await page.getByRole("button", { name: "7 días" }).click();
+  await expect(days).toHaveValue("7");
   await page.getByLabel("Cantidad de maletas").fill("2");
   await page.getByLabel("Mudas de ropa").fill("6");
+  await page.getByLabel("Mudas de ropa").blur();
   await page.getByRole("button", { name: "Crear lista" }).click();
   await page.waitForURL(/\/listas\?id=/);
   await expect(page.getByRole("heading", { name: "Preparar viaje" })).toBeVisible();

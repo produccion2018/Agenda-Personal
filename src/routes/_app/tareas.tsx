@@ -5,7 +5,7 @@ import { CheckCircle2, Plus, Search, SlidersHorizontal } from "lucide-react";
 import { z } from "zod";
 import { listTasks, type Task } from "@/functions/tasks";
 import { qk, SYNC_MS, useMe } from "@/lib/api";
-import { addDays, startOfWeek, todayInTz } from "@/lib/dates";
+import { addDays, startOfWeek, todayInTz, localTz } from "@/lib/dates";
 import { TaskEditor, TaskRow, STATUS_LABEL } from "@/components/ProjectTasks";
 import {
   Button,
@@ -48,7 +48,7 @@ function TasksPage() {
   const [open, setOpen] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
 
-  const tz = me?.prefs.timezone ?? "UTC";
+  const tz = me?.prefs.timezone ?? localTz();
   const today = todayInTz(tz);
   const tomorrow = addDays(today, 1);
   const weekEnd = addDays(startOfWeek(today, me?.prefs.week_starts_on ?? 1), 6);

@@ -20,10 +20,18 @@ import {
   type HabitWithStats,
 } from "@/functions/habits";
 import { qk, useAction, useMe } from "@/lib/api";
-import { addDays, todayInTz, WEEKDAYS_SHORT } from "@/lib/dates";
+import { addDays, todayInTz, WEEKDAYS_SHORT, localTz } from "@/lib/dates";
 import { isScheduled } from "@/lib/habits";
 import { cn } from "@/lib/utils";
-import { Button, ConfirmDialog, Field, Modal, Toggle, WeekdayPicker } from "@/components/app/kit";
+import {
+  Button,
+  ConfirmDialog,
+  Field,
+  Modal,
+  NumberInput,
+  Toggle,
+  WeekdayPicker,
+} from "@/components/app/kit";
 
 /** Hábitos y salud: registro diario, rachas, estadísticas y editor. */
 
@@ -95,7 +103,7 @@ export function HabitCard({
   onEdit: (h: HabitWithStats) => void;
 }) {
   const { data: me } = useMe();
-  const today = todayInTz(me?.prefs.timezone ?? "UTC");
+  const today = todayInTz(me?.prefs.timezone ?? localTz());
   const [menu, setMenu] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const archive = useAction(
@@ -463,16 +471,12 @@ export function HabitEditor({
           </select>
         </Field>
         {d.frequency === "weekly" && (
-          <Field label="Meta semanal">
-            <input
-              type="number"
+          <Field label="Meta semanal" hint="Veces por semana, de 1 a 7">
+            <NumberInput
               min={1}
               max={7}
-              className="field"
               value={d.weekly_goal}
-              onChange={(e) =>
-                setD({ ...d, weekly_goal: Math.min(7, Math.max(1, Number(e.target.value) || 1)) })
-              }
+              onChange={(n) => setD({ ...d, weekly_goal: n })}
             />
           </Field>
         )}

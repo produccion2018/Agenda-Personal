@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { getDashboard } from "@/functions/dashboard";
 import { qk, SYNC_MS, useMe } from "@/lib/api";
-import { addDays, formatLong, greeting, partsInTz, relativeDay } from "@/lib/dates";
+import { addDays, formatLong, greeting, partsInTz, relativeDay, localTz } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import { EnergyMeter } from "@/components/EnergyMeter";
 import { ProjectTasks } from "@/components/ProjectTasks";
@@ -53,7 +53,7 @@ const QUICK = [
 
 export function DashboardView() {
   const { data: me } = useMe();
-  const tz = me?.prefs.timezone ?? "UTC";
+  const tz = me?.prefs.timezone ?? localTz();
   const clock = useClock(tz);
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: qk.dashboard,

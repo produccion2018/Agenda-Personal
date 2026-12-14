@@ -181,6 +181,90 @@ export function Field({
   );
 }
 
+/**
+ * Número con botones − / +. Se puede borrar y escribir libremente; al salir del campo
+ * se ajusta al rango permitido (si quedó vacío, vuelve al valor anterior).
+ */
+export function NumberInput({
+  value,
+  onChange,
+  min,
+  max,
+  className,
+  "aria-label": ariaLabel,
+}: {
+  value: number;
+  onChange: (n: number) => void;
+  min: number;
+  max: number;
+  className?: string;
+  "aria-label"?: string;
+}) {
+  const [draft, setDraft] = useState(String(value));
+  useEffect(() => setDraft(String(value)), [value]);
+  const clamp = (n: number) => Math.max(min, Math.min(max, Math.round(n)));
+  const commit = () => {
+    const n = Number(draft);
+    const next = draft.trim() === "" || !Number.isFinite(n) ? value : clamp(n);
+    setDraft(String(next));
+    if (next !== value) onChange(next);
+  };
+  const step = (d: number) => {
+    const base = Number(draft);
+    const next = clamp((Number.isFinite(base) && draft.trim() !== "" ? base : value) + d);
+    setDraft(String(next));
+    onChange(next);
+  };
+  const btn =
+    "grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-secondary text-lg font-bold hover:bg-secondary/70 disabled:opacity-40";
+  return (
+    <div className={cn("flex items-center gap-1.5", className)}>
+      {/* El input va primero en el HTML para que la etiqueta del campo lo enfoque a él */}
+      <input
+        className="field order-2 min-w-0 flex-1 text-center tabular-nums"
+        inputMode="numeric"
+        pattern="[0-9]*"
+        value={draft}
+        aria-label={ariaLabel}
+        onChange={(e) => {
+          const v = e.target.value.replace(/[^0-9]/g, "").slice(0, 4);
+          setDraft(v);
+          const n = Number(v);
+          if (v !== "" && n >= min && n <= max) onChange(n);
+        }}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") commit();
+        }}
+      />
+      <button
+        type="button"
+        className={cn(btn, "order-1")}
+        aria-label="Restar uno"
+        disabled={value <= min}
+        onClick={(e) => {
+          e.preventDefault();
+          step(-1);
+        }}
+      >
+        −
+      </button>
+      <button
+        type="button"
+        className={cn(btn, "order-3")}
+        aria-label="Sumar uno"
+        disabled={value >= max}
+        onClick={(e) => {
+          e.preventDefault();
+          step(1);
+        }}
+      >
+        +
+      </button>
+    </div>
+  );
+}
+
 export function Toggle({
   checked,
   onChange,
@@ -451,15 +535,12 @@ export function RecurrenceFields({
       {unit[value.recurrence] && (
         <div className="flex items-center gap-2 text-sm">
           <span className="text-muted-foreground">Cada</span>
-          <input
-            type="number"
+          <NumberInput
+            className="w-40"
             min={1}
             max={365}
-            className="field w-20"
             value={value.recurrence_interval}
-            onChange={(e) =>
-              onChange({ ...value, recurrence_interval: Math.max(1, Number(e.target.value) || 1) })
-            }
+            onChange={(n) => onChange({ ...value, recurrence_interval: n })}
             aria-label="Intervalo"
           />
           <span className="text-muted-foreground">{unit[value.recurrence]}</span>

@@ -23,7 +23,7 @@ import {
   type Reminder,
 } from "@/functions/reminders";
 import { qk, useAction, useMe } from "@/lib/api";
-import { addDays, formatDate, partsInTz, relativeDay, todayInTz } from "@/lib/dates";
+import { addDays, formatDate, partsInTz, relativeDay, todayInTz, localTz } from "@/lib/dates";
 import { RECURRENCE_LABEL, type Recurrence } from "@/lib/recurrence";
 import { fileUrl } from "@/lib/files";
 import { playSound, SOUNDS, vibrate, vibrationSupported } from "@/lib/sounds";
@@ -301,7 +301,7 @@ export function ReminderEditor({
   reminder: Reminder | null;
 }) {
   const { data: me } = useMe();
-  const tz = me?.prefs.timezone ?? "UTC";
+  const tz = me?.prefs.timezone ?? localTz();
   const make = (): Draft => {
     const now = partsInTz(new Date(Date.now() + 60 * 60_000), tz);
     return {
@@ -545,7 +545,7 @@ export function LifeReminders({
   }[];
 }) {
   const { data: me } = useMe();
-  const tz = me?.prefs.timezone ?? "UTC";
+  const tz = me?.prefs.timezone ?? localTz();
   return (
     <section className="glass-strong rounded-3xl p-6">
       <header className="mb-5 flex items-center justify-between">
