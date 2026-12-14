@@ -49,6 +49,7 @@ const QUICK = [
     tone: "pink",
   },
   { to: "/notas", search: { nueva: true }, label: "Nota", icon: NotebookPen, tone: "amber" },
+  { to: "/listas", search: { nueva: true }, label: "Lista", icon: ClipboardList, tone: "green" },
 ] as const;
 
 export function DashboardView() {
@@ -168,13 +169,13 @@ export function DashboardView() {
 
       <DayAgenda today={data.today} agenda={data.agenda} countText={countText} />
 
-      <div className="mb-4 grid grid-cols-4 gap-2 sm:mb-6 sm:gap-3">
+      <div className="mb-4 grid grid-cols-5 gap-1.5 sm:mb-6 sm:gap-3">
         {QUICK.map(({ to, search, label, icon, tone }) => (
           <Link
             key={to}
             to={to}
             search={search as never}
-            className="card-premium lift flex min-h-20 flex-col items-center justify-center gap-2 rounded-2xl p-2 text-xs font-semibold sm:flex-row sm:gap-3 sm:text-sm"
+            className="card-premium lift flex min-h-20 flex-col items-center justify-center gap-2 rounded-2xl p-1.5 text-[11px] font-semibold sm:flex-row sm:gap-3 sm:p-2 sm:text-sm"
           >
             <IconBadge icon={icon} tone={tone} size={36} /> {label}
           </Link>

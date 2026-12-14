@@ -3,7 +3,7 @@
  * - Caché de recursos estáticos (nunca de datos personales ni de /api o funciones del servidor).
  * - Recepción de Web Push y acciones de las notificaciones (posponer / atendido).
  */
-const VERSION = "miagenda-v4";
+const VERSION = "miagenda-v5";
 const STATIC_CACHE = `${VERSION}-static`;
 const PRECACHE = [
   "/offline.html",

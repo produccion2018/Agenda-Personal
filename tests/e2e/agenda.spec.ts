@@ -677,7 +677,14 @@ test("listas: plantilla de viaje, agregar, editar, marcar, recordatorio, audio, 
 });
 
 test("listas: son privadas y funcionan en el celular", async () => {
-  await p2.goto("/listas");
+  // Acceso directo: botón "Lista" del panel abre la creación; la barra inferior lleva a Listas
+  await p2.goto("/dashboard");
+  await p2.getByRole("link", { name: "Lista", exact: true }).click();
+  await expect(p2.getByRole("dialog", { name: "Nueva lista" })).toBeVisible();
+  await p2.keyboard.press("Escape");
+  await p2.goto("/dashboard");
+  await p2.locator("nav").getByRole("link", { name: "Listas", exact: true }).last().click();
+  await p2.waitForURL(/\/listas$/);
   await expect(p2.getByText("Preparar viaje")).toHaveCount(1); // solo la tarjeta de plantilla
   await p2.getByRole("button", { name: "Lista en blanco" }).click();
   await p2.getByLabel("Nombre").fill("Compras de Mireya");

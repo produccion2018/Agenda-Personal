@@ -83,7 +83,11 @@ import {
 } from "@/components/app/kit";
 
 export const Route = createFileRoute("/_app/listas")({
-  validateSearch: z.object({ id: z.string().optional(), open: z.string().optional() }),
+  validateSearch: z.object({
+    id: z.string().optional(),
+    open: z.string().optional(),
+    nueva: z.coerce.boolean().optional(),
+  }),
   head: () => ({ meta: [{ title: "Listas y Checklist — Mi Agenda" }] }),
   component: ListsPage,
 });
@@ -103,6 +107,13 @@ function ListsHome() {
   const navigate = useNavigate();
   const [tab, setTab] = useState<"todas" | "pendientes" | "completadas" | "archivadas">("todas");
   const [create, setCreate] = useState<TemplateKey | "blank" | null>(null);
+  // Acceso directo "Nueva lista" (desde el ícono de la app o el panel)
+  const { nueva } = Route.useSearch();
+  useEffect(() => {
+    if (!nueva) return;
+    setCreate("blank");
+    void navigate({ to: "/listas", search: {}, replace: true });
+  }, [nueva, navigate]);
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: LISTS_KEY,
     queryFn: () => listLists(),

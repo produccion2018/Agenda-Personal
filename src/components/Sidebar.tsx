@@ -55,7 +55,7 @@ export const NAV_GROUPS = [
 
 const MOBILE_MAIN = [
   { to: "/dashboard", label: "Panel", icon: LayoutDashboard },
-  { to: "/mi-dia", label: "Mi día", icon: ListChecks },
+  { to: "/listas", label: "Listas", icon: ClipboardList },
   { to: "/tareas", label: "Tareas", icon: CheckCircle2 },
   { to: "/calendario", label: "Agenda", icon: CalendarDays },
 ] as const;
