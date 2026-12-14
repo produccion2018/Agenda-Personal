@@ -10,10 +10,14 @@ import {
   CalendarClock,
   Check,
   CheckSquare,
+  ChevronDown,
+  ChevronsDownUp,
+  ChevronsUpDown,
   ClipboardList,
   Copy,
   Mic,
   MicOff,
+  MoreHorizontal,
   Pencil,
   Plus,
   Square,
@@ -55,6 +59,13 @@ import {
 import { useDictation } from "@/lib/speech";
 import { useVoiceRecorder } from "@/components/QuickNotes";
 import { cn } from "@/lib/utils";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Button,
   ConfirmDialog,
@@ -553,6 +564,8 @@ function ListDetail({ id, focusItem }: { id: string; focusItem?: string }) {
   const [editing, setEditing] = useState<ListItem | null>(null);
   const [editList, setEditList] = useState(false);
   const [confirm, setConfirm] = useState<null | "list" | "selected" | "completed">(null);
+  // Categorías abiertas/cerradas (null = todavía no se eligió: se decide al cargar)
+  const [openSections, setOpenSections] = useState<Set<string> | null>(null);
 
   const inv = [[...LISTS_KEY], [...listKey(id)], ["reminders"]];
   const toggle = useAction((v: { ids: string[]; done: boolean }) => setListItemsDone({ data: v }), {
@@ -597,6 +610,17 @@ function ListDetail({ id, focusItem }: { id: string; focusItem?: string }) {
     if (it) setEditing(it);
   }, [focusItem, data]);
 
+  // Listas cortas: todo abierto. Listas largas: solo la primera categoría con pendientes.
+  useEffect(() => {
+    if (!data || openSections) return;
+    const secs = [...new Set(data.items.map((i) => i.section))];
+    if (data.items.length <= 20) setOpenSections(new Set(secs));
+    else {
+      const first = data.items.find((i) => !i.done)?.section ?? secs[0];
+      setOpenSections(new Set(first !== undefined ? [first] : []));
+    }
+  }, [data, openSections]);
+
   if (isLoading) return <Spinner label="Abriendo la lista…" />;
   if (error || !data)
     return (
@@ -627,66 +651,73 @@ function ListDetail({ id, focusItem }: { id: string; focusItem?: string }) {
   };
 
   return (
-    <div className="pb-28 md:pb-4">
+    <div>
       <BackLink />
       <section className="card-premium mb-4 rounded-3xl p-4 sm:p-6">
-        <div className="flex flex-wrap items-start gap-3">
+        <div className="flex items-start gap-3">
           <span className="text-3xl" aria-hidden>
             {cat.icon}
           </span>
           <div className="min-w-0 flex-1">
             <h1 className="break-words font-display text-2xl font-bold">{list.title}</h1>
             <p className="text-xs text-muted-foreground">
-              {cat.label} · creada el {formatInstant(list.created_at, tz)}
+              {cat.label} · creada el {formatDate(list.created_at.slice(0, 10))}
               {list.due_date ? ` · fecha límite ${formatDate(list.due_date)}` : ""}
               {list.archived_at ? " · archivada" : ""}
             </p>
-            {list.description && (
-              <p className="mt-2 whitespace-pre-wrap text-sm">{list.description}</p>
-            )}
           </div>
-          <div className="flex flex-wrap gap-1">
-            <Button size="sm" variant="outline" onClick={() => setEditList(true)}>
-              <Pencil className="h-3.5 w-3.5" /> Editar
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => dup.mutate(undefined)}
-              loading={dup.isPending}
-            >
-              <Copy className="h-3.5 w-3.5" /> Duplicar
-            </Button>
-            <Button size="sm" variant="outline" onClick={() => archive.mutate(!list.archived_at)}>
-              {list.archived_at ? (
-                <ArchiveRestore className="h-3.5 w-3.5" />
-              ) : (
-                <Archive className="h-3.5 w-3.5" />
-              )}
-              {list.archived_at ? "Restaurar" : "Archivar"}
-            </Button>
-            <Button size="sm" variant="outline" onClick={() => setConfirm("list")}>
-              <Trash2 className="h-3.5 w-3.5" /> Eliminar
-            </Button>
-          </div>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button size="sm" variant="outline" aria-label="Opciones de la lista">
+                <MoreHorizontal className="h-4 w-4" /> Opciones
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="min-w-44 rounded-2xl">
+              <DropdownMenuItem onSelect={() => setEditList(true)}>
+                <Pencil className="h-4 w-4" /> Editar lista
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => dup.mutate(undefined)}>
+                <Copy className="h-4 w-4" /> Duplicar
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => archive.mutate(!list.archived_at)}>
+                {list.archived_at ? (
+                  <ArchiveRestore className="h-4 w-4" />
+                ) : (
+                  <Archive className="h-4 w-4" />
+                )}
+                {list.archived_at ? "Restaurar" : "Archivar"}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => setConfirm("list")} className="text-destructive">
+                <Trash2 className="h-4 w-4" /> Eliminar lista
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
-        <div className="mt-4">
-          <ProgressBar value={pct} />
-          <p className="mt-1 text-sm" aria-live="polite">
-            <strong>{doneCount}</strong> de <strong>{items.length}</strong> completados · {pct}% ·{" "}
-            {items.length - doneCount} pendientes
+        {list.description && <p className="mt-2 whitespace-pre-wrap text-sm">{list.description}</p>}
+
+        <div className="mt-4 flex items-center gap-4 rounded-2xl bg-secondary/30 p-3">
+          <p className="font-display text-3xl font-bold tabular-nums" aria-hidden>
+            {pct}%
           </p>
+          <div className="min-w-0 flex-1">
+            <ProgressBar value={pct} className="h-3" />
+            <p className="mt-1.5 text-sm" aria-live="polite">
+              <strong>{doneCount}</strong> de <strong>{items.length}</strong> completados ·{" "}
+              <span className="text-muted-foreground">{items.length - doneCount} por hacer</span>
+            </p>
+          </div>
         </div>
         {list.trip && list.category === "viaje" && <TripChips trip={list.trip} />}
       </section>
 
-      <AudioNotes
+      <QuickAdd
         listId={id}
-        audios={audios.filter((a) => !a.list_item_id)}
-        title="Notas de audio de la lista"
+        sections={allSections}
+        onAdded={(section) => setOpenSections((prev) => new Set([...(prev ?? []), section]))}
       />
 
-      <div className="my-4 flex flex-wrap items-center gap-2">
+      <div className="my-4 space-y-2">
         <SegmentedTabs
           value={filter}
           onChange={setFilter}
@@ -696,42 +727,72 @@ function ListDetail({ id, focusItem }: { id: string; focusItem?: string }) {
             { value: "completados", label: "Completados", count: doneCount },
           ]}
         />
-        <div className="flex-1" />
-        <Button
-          size="sm"
-          variant={selecting ? "primary" : "outline"}
-          onClick={() => {
-            setSelecting(!selecting);
-            setSelected(new Set());
-          }}
-        >
-          <CheckSquare className="h-3.5 w-3.5" /> {selecting ? "Cancelar selección" : "Seleccionar"}
-        </Button>
-        {selecting && (
+        <div className="flex flex-wrap items-center gap-2">
+          {sections.length > 1 && filter === "todos" && !selecting && (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() =>
+                setOpenSections(
+                  openSections && openSections.size >= sections.length
+                    ? new Set()
+                    : new Set(sections.map(([sec]) => sec)),
+                )
+              }
+            >
+              {openSections && openSections.size >= sections.length ? (
+                <>
+                  <ChevronsDownUp className="h-3.5 w-3.5" /> Contraer todo
+                </>
+              ) : (
+                <>
+                  <ChevronsUpDown className="h-3.5 w-3.5" /> Ver todo
+                </>
+              )}
+            </Button>
+          )}
+          <div className="flex-1" />
           <Button
             size="sm"
-            variant="danger"
-            disabled={!selected.size}
-            onClick={() => setConfirm("selected")}
+            variant={selecting ? "primary" : "ghost"}
+            onClick={() => {
+              setSelecting(!selecting);
+              setSelected(new Set());
+            }}
           >
-            <Trash2 className="h-3.5 w-3.5" /> Eliminar seleccionados ({selected.size})
+            <CheckSquare className="h-3.5 w-3.5" />{" "}
+            {selecting ? "Cancelar selección" : "Seleccionar"}
           </Button>
-        )}
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={!doneCount}
-          onClick={() => setConfirm("completed")}
-        >
-          Limpiar completados
-        </Button>
+          {selecting && (
+            <Button
+              size="sm"
+              variant="danger"
+              disabled={!selected.size}
+              onClick={() => setConfirm("selected")}
+            >
+              <Trash2 className="h-3.5 w-3.5" /> Eliminar seleccionados ({selected.size})
+            </Button>
+          )}
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={!doneCount}
+            onClick={() => setConfirm("completed")}
+          >
+            Limpiar completados
+          </Button>
+        </div>
+        <p className="px-1 text-xs text-muted-foreground">
+          Tocá el cuadrado para marcar lo que ya está listo. Tocá el texto para editarlo y agregar
+          observaciones, fecha, recordatorio o audio.
+        </p>
       </div>
 
       {items.length === 0 ? (
         <EmptyState
           icon={ClipboardList}
           title="La lista está vacía"
-          text="Escribí o dictá el primer elemento en la barra de abajo."
+          text="Escribí o dictá el primer elemento en el cuadro de arriba."
         />
       ) : visible.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">
@@ -743,48 +804,81 @@ function ListDetail({ id, focusItem }: { id: string; focusItem?: string }) {
         <div className="space-y-4">
           {sections.map(([section, its]) => {
             const all = items.filter((i) => i.section === section);
+            const secDone = all.filter((i) => i.done).length;
+            // Al filtrar o seleccionar se ve todo; si no, cada categoría se abre y se cierra
+            const isOpen = filter !== "todos" || selecting || Boolean(openSections?.has(section));
+            const name = section || "Sin categoría";
             return (
               <section
                 key={section || "_"}
-                className="glass-strong rounded-3xl p-3 sm:p-4"
-                aria-label={section || "Sin categoría"}
+                className="glass-strong overflow-hidden rounded-3xl"
+                aria-label={name}
               >
-                <header className="mb-2 flex items-center gap-2 px-1">
-                  <h2 className="flex-1 font-display text-sm font-semibold">
-                    {section || "Sin categoría"}
-                  </h2>
-                  <span className="text-xs text-muted-foreground">
-                    {all.filter((i) => i.done).length}/{all.length}
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = new Set(openSections ?? []);
+                    if (next.has(section)) next.delete(section);
+                    else next.add(section);
+                    setOpenSections(next);
+                  }}
+                  aria-expanded={isOpen}
+                  className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-secondary/30"
+                >
+                  <ChevronDown
+                    className={cn("h-4 w-4 shrink-0 transition-transform", !isOpen && "-rotate-90")}
+                    aria-hidden
+                  />
+                  <div className="min-w-0 flex-1">
+                    <h2 className="font-display text-base font-semibold">{name}</h2>
+                    <ProgressBar value={progress(all.length, secDone)} className="mt-1.5 h-1.5" />
+                  </div>
+                  <span
+                    className={cn(
+                      "shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums",
+                      secDone === all.length ? "bg-success/20 text-success" : "bg-secondary/60",
+                    )}
+                  >
+                    {secDone === all.length ? "✓ " : ""}
+                    {secDone} de {all.length}
                   </span>
-                </header>
-                <ul className="divide-y divide-border/60">
-                  {its.map((it) => (
-                    <ItemRow
-                      key={it.id}
-                      item={it}
-                      tz={tz}
-                      audios={audios.filter((a) => a.list_item_id === it.id).length}
-                      selecting={selecting}
-                      selected={selected.has(it.id)}
-                      onSelect={() => {
-                        const next = new Set(selected);
-                        if (next.has(it.id)) next.delete(it.id);
-                        else next.add(it.id);
-                        setSelected(next);
-                      }}
-                      onToggle={() => onToggle(it)}
-                      onEdit={() => setEditing(it)}
-                      onDelete={() => removeItems.mutate([it.id])}
-                    />
-                  ))}
-                </ul>
+                </button>
+                {isOpen && (
+                  <ul className="divide-y divide-border/60 border-t border-border/60 px-3 sm:px-4">
+                    {its.map((it) => (
+                      <ItemRow
+                        key={it.id}
+                        item={it}
+                        tz={tz}
+                        audios={audios.filter((a) => a.list_item_id === it.id).length}
+                        selecting={selecting}
+                        selected={selected.has(it.id)}
+                        onSelect={() => {
+                          const next = new Set(selected);
+                          if (next.has(it.id)) next.delete(it.id);
+                          else next.add(it.id);
+                          setSelected(next);
+                        }}
+                        onToggle={() => onToggle(it)}
+                        onEdit={() => setEditing(it)}
+                        onDelete={() => removeItems.mutate([it.id])}
+                      />
+                    ))}
+                  </ul>
+                )}
               </section>
             );
           })}
         </div>
       )}
 
-      <QuickAdd listId={id} sections={allSections} />
+      <div className="mt-4">
+        <AudioNotes
+          listId={id}
+          audios={audios.filter((a) => !a.list_item_id)}
+          title="Notas de audio de la lista"
+        />
+      </div>
 
       {editing && (
         <ItemForm
@@ -891,7 +985,7 @@ function ItemRow({
   const today = todayInTz(tz);
   const overdue = !item.done && item.due_date && item.due_date < today;
   return (
-    <li className="flex items-start gap-2 py-2">
+    <li className={cn("flex items-start gap-2 py-2.5", item.done && "opacity-70")}>
       {selecting && (
         <input
           type="checkbox"
@@ -908,16 +1002,18 @@ function ItemRow({
         aria-label={`${item.done ? "Desmarcar" : "Marcar"} ${item.title}`}
         onClick={onToggle}
         className={cn(
-          "mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-xl border-2 transition-colors",
-          item.done ? "border-success bg-success text-white" : "border-border hover:border-primary",
+          "mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl border-2 transition-colors",
+          item.done
+            ? "border-success bg-success text-white"
+            : "border-primary/70 bg-background/40 hover:border-primary hover:bg-primary/10",
         )}
       >
-        {item.done && <Check className="h-4 w-4" />}
+        {item.done && <Check className="h-5 w-5" strokeWidth={3} />}
       </button>
-      <button type="button" onClick={onEdit} className="min-w-0 flex-1 py-1 text-left">
+      <button type="button" onClick={onEdit} className="min-w-0 flex-1 py-1.5 text-left">
         <p
           className={cn(
-            "break-words text-sm font-medium",
+            "break-words text-[15px] font-medium",
             item.done && "text-muted-foreground line-through",
           )}
         >
@@ -946,10 +1042,22 @@ function ItemRow({
           </p>
         )}
       </button>
-      <Button size="icon" variant="ghost" aria-label={`Editar ${item.title}`} onClick={onEdit}>
+      <Button
+        size="icon"
+        variant="ghost"
+        className="text-muted-foreground"
+        aria-label={`Editar ${item.title}`}
+        onClick={onEdit}
+      >
         <Pencil className="h-4 w-4" />
       </Button>
-      <Button size="icon" variant="ghost" aria-label={`Eliminar ${item.title}`} onClick={onDelete}>
+      <Button
+        size="icon"
+        variant="ghost"
+        className="text-muted-foreground hover:text-destructive"
+        aria-label={`Eliminar ${item.title}`}
+        onClick={onDelete}
+      >
         <Trash2 className="h-4 w-4" />
       </Button>
     </li>
@@ -960,7 +1068,15 @@ function ItemRow({
 
 const NEW_SECTION = "__nueva__";
 
-function QuickAdd({ listId, sections }: { listId: string; sections: string[] }) {
+function QuickAdd({
+  listId,
+  sections,
+  onAdded,
+}: {
+  listId: string;
+  sections: string[];
+  onAdded?: (section: string) => void;
+}) {
   const [text, setText] = useState("");
   const [section, setSection] = useState(sections[0] ?? "");
   const [newSection, setNewSection] = useState("");
@@ -987,8 +1103,9 @@ function QuickAdd({ listId, sections }: { listId: string; sections: string[] }) 
     {
       invalidate: [[...LISTS_KEY], [...listKey(listId)]],
       success: (r) => (r.length === 1 ? "Elemento agregado" : `${r.length} elementos agregados`),
-      onSuccess: () => {
+      onSuccess: (r) => {
         setText("");
+        if (r[0]) onAdded?.(r[0].section);
         if (section === NEW_SECTION && newSection.trim()) {
           setSection(newSection.trim());
           setNewSection("");
@@ -1008,9 +1125,11 @@ function QuickAdd({ listId, sections }: { listId: string; sections: string[] }) 
         e.preventDefault();
         submit();
       }}
-      className="glass-strong sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-30 mt-4 rounded-3xl p-3 shadow-2xl md:bottom-4"
+      className="card-premium mb-4 scroll-mt-24 rounded-3xl p-3 sm:p-4"
       aria-label="Agregar elementos"
+      id="agregar-elemento"
     >
+      <p className="mb-2 px-1 text-sm font-semibold">Agregar a la lista</p>
       <div className="flex items-center gap-2">
         <button
           type="button"
@@ -1032,9 +1151,7 @@ function QuickAdd({ listId, sections }: { listId: string; sections: string[] }) 
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder={
-            dictation.listening
-              ? "Escuchando… hablá ahora"
-              : "Agregar elemento (separá varios con comas)"
+            dictation.listening ? "Escuchando… hablá ahora" : "Escribí o tocá el micrófono"
           }
           aria-label="Nuevo elemento"
           maxLength={2000}
@@ -1079,6 +1196,9 @@ function QuickAdd({ listId, sections }: { listId: string; sections: string[] }) 
         )}
         {dictation.listening && <span className="text-destructive">● Escuchando</span>}
       </div>
+      <p className="mt-2 px-1 text-xs text-muted-foreground">
+        Para agregar varios de una vez, separalos con comas (o decí “coma” al dictar).
+      </p>
     </form>
   );
 }

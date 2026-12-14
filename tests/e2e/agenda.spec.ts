@@ -416,6 +416,8 @@ test("límite de intentos de inicio de sesión", async ({ browser }) => {
   const p = await ctx.newPage();
   for (let i = 0; i < 6; i++) {
     await p.goto("/");
+    // Esperar a que la página termine de cargar (si no, lo escrito se pierde al hidratar)
+    await p.waitForLoadState("networkidle");
     await p.getByLabel("Correo electrónico").fill(MIREYA.email);
     await p.getByPlaceholder("Contraseña").fill("incorrecta");
     await p.getByRole("button", { name: "Entrar a mi agenda" }).click();
@@ -551,7 +553,11 @@ test("listas: plantilla de viaje, agregar, editar, marcar, recordatorio, audio, 
   await page.waitForURL(/\/listas\?id=/);
   await expect(page.getByRole("heading", { name: "Preparar viaje" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Maletas y equipaje" })).toContainText("x2");
-  await expect(page.getByRole("region", { name: "Ropa" })).toContainText("Remeras / camisas x6");
+  // Lista larga: las categorías arrancan cerradas (salvo la primera) y se abren al tocarlas
+  const ropa = page.getByRole("region", { name: "Ropa" });
+  await expect(ropa).toContainText("0 de 6");
+  await ropa.getByRole("button", { name: /Ropa/ }).click();
+  await expect(ropa).toContainText("Remeras / camisas x6");
   await expect(page.getByText(/^0 de \d+ completados/)).toBeVisible();
 
   // Agregar varios escribiendo
@@ -671,7 +677,8 @@ test("listas: son privadas y funcionan en el celular", async () => {
   await p2.getByRole("textbox", { name: "Nuevo elemento" }).fill("Leche");
   await p2.getByRole("button", { name: "Agregar", exact: true }).click();
   await p2.getByRole("checkbox", { name: "Marcar Leche" }).click();
-  await expect(p2.getByText(/^1 de 1 completados · 100%/)).toBeVisible();
+  await expect(p2.getByText(/^1 de 1 completados/)).toBeVisible();
+  await expect(p2.getByText("100%", { exact: true })).toBeVisible();
   const overflow = await p2.evaluate(
     () => document.documentElement.scrollWidth > window.innerWidth + 1,
   );
